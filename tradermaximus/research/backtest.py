@@ -44,7 +44,7 @@ from ..regime.engine import (
     MarketContext,
     RegimeEngine,
     RegimeState,
-    effective_minimum_score,
+    effective_strategy_minimum_score,
     family_size_multiplier,
     minimum_score,
 )
@@ -362,7 +362,9 @@ class Backtester:
                         portfolio_drawdown=book.drawdown,
                         average_daily_volume=features.number("avg_volume_50"),
                         volatility=features.number("realized_vol_20"),
-                        minimum_score=effective_minimum_score(strategy_type, regime),
+                        minimum_score=effective_strategy_minimum_score(
+                            selection.signal.strategy_id, strategy_type, regime
+                        ),
                         regime_multiplier=(
                             regime.size_multiplier
                             * family_size_multiplier(strategy_type, regime)

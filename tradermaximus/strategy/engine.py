@@ -27,6 +27,7 @@ from ..observability.journal import Journal, NULL_JOURNAL
 from ..regime.engine import (
     RegimeState,
     family_minimum_score,
+    strategy_minimum_score,
     is_strategy_type_allowed,
     minimum_score,
 )
@@ -134,18 +135,27 @@ class StrategyEngine:
             self.journal.trade_decision(instrument.symbol, "NO_TRADE", reason, regime=regime.primary.value)
             return SelectionResult(instrument.symbol, None, tuple(candidates), reason, threshold)
 
-        # Each candidate is judged against its own family's bar, not one bar
-        # derived from the regime: the score measures how good a setup is *of
-        # its kind*, and a reversal is not a weak breakout.
+        # Each candidate is judged against its OWN bar — per-strategy where one
+        # is set, else its family's — never one bar derived from the regime.
+        # The score measures how good a setup is *of its kind*, and a reversal
+        # is not a weak breakout. A bar of None means that strategy is not
+        # gated by score at all, because measurement showed the score carries
+        # no information about its setups (see STRATEGY_MIN_SCORE).
         qualifying = [
-            c for c in triggered if c.total >= family_minimum_score(c.spec.strategy_type)
+            c for c in triggered
+            if (bar := strategy_minimum_score(c.spec.id, c.spec.strategy_type)) is None
+            or c.total >= bar
         ]
         if not qualifying:
             best = max(triggered, key=lambda c: c.total)
-            required = family_minimum_score(best.spec.strategy_type)
+            required = strategy_minimum_score(best.spec.id, best.spec.strategy_type)
+            # `best` is the highest scorer among those that triggered; a
+            # strategy with no score gate cannot be the reason nothing
+            # qualified, but it can still be `best`, so the None case is real.
+            bar_text = "no score bar" if required is None else f"the {required:.1f} minimum"
             reason = (
                 f"best candidate {best.spec.id} scored {best.total:.1f}, "
-                f"below the {required:.0f} minimum for {best.spec.strategy_type} strategies"
+                f"below {bar_text} for {best.spec.id}"
             )
             self.journal.trade_decision(instrument.symbol, "NO_TRADE", reason, score=best.total)
             return SelectionResult(instrument.symbol, None, tuple(candidates), reason, threshold)

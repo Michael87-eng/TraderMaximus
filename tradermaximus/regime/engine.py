@@ -467,9 +467,72 @@ def family_regime_weight(
     return max(applicable) if applicable else 1.0
 
 
+#: Per-strategy score thresholds, which override the family bar.
+#:
+#: Predeclared in docs/CRYPTO_SCORE_THRESHOLD_PREDECLARATION.md, committed
+#: before this code existed. The family bars were a single number per family,
+#: and measurement showed two things wrong with that:
+#:
+#: 1. The momentum and breakout bars of 75 sit ABOVE the score's observed
+#:    ceiling of 74.2. Across 2,950 momentum and 247 breakout candidates in
+#:    nine years of BTC and ETH, zero ever reached the bar. A gate nothing can
+#:    pass is closed, not strict.
+#: 2. The score does not mean the same thing in every family. Within
+#:    STRATEGY_014 it ranks setups monotonically (bottom decile -1.72% at
+#:    PF 0.69, top decile +4.60% at PF 2.53, Spearman +0.129). Within
+#:    STRATEGY_012 and STRATEGY_013 the rank correlation is -0.022 and -0.067,
+#:    indistinguishable from zero.
+#:
+#: `None` means the score does not gate that strategy at all — authorisation
+#: rests on its entry conditions, the regime, the stop engine and the risk
+#: engine. That is removal on evidence of no information, NOT inversion: a
+#: gate inverted on a rank correlation of -0.02 would be fitting to noise.
+STRATEGY_MIN_SCORE: Mapping[str, float | None] = {
+    # The one strategy whose score demonstrably ranks setups. Gated at the
+    # median of its own distribution: the least aggressive use of a weakly
+    # predictive signal, chosen to preserve sample size rather than to
+    # maximise a statistic. Picking the top decile because it performed best
+    # would be fitting the data this number came from.
+    "STRATEGY_014": 53.4,
+    "STRATEGY_012": None,
+    "STRATEGY_013": None,
+    # STRATEGY_002 (n=6), _004 (n=20), _009 (n=0): too few candidates to say
+    # anything, so their family bars stand unchanged.
+}
+
+
+def strategy_minimum_score(strategy_id: str, strategy_type: str) -> float | None:
+    """The score bar for one strategy: its own, else its family's.
+
+    ``None`` means ungated by score.
+    """
+    if strategy_id in STRATEGY_MIN_SCORE:
+        return STRATEGY_MIN_SCORE[strategy_id]
+    return family_minimum_score(strategy_type)
+
+
 def family_minimum_score(strategy_type: str) -> float:
     """The score a signal of this family must reach (see FAMILY_MIN_SCORE)."""
     return FAMILY_MIN_SCORE.get(strategy_type, 75.0)
+
+
+def effective_strategy_minimum_score(
+    strategy_id: str, strategy_type: str, state: RegimeState
+) -> float | None:
+    """Per-strategy bar, with the regime's veto still absolute.
+
+    ``None`` here is ambiguous between "no score gate for this strategy" and
+    "this regime permits nothing", so the regime is checked first and the two
+    are never conflated: a regime that permits no new positions still returns
+    the family bar's ``None`` meaning, which the risk engine reads as a veto.
+    """
+    if minimum_score(state) is None:
+        return None
+    bar = strategy_minimum_score(strategy_id, strategy_type)
+    # A strategy that is ungated by score still needs a numeric floor for the
+    # risk engine, whose `minimum_score is None` means "regime permits nothing".
+    # 0.0 is "any score passes" without colliding with that meaning.
+    return 0.0 if bar is None else bar
 
 
 def effective_minimum_score(strategy_type: str, state: RegimeState) -> float | None:

@@ -209,3 +209,86 @@ class TestBadTickDiscrimination(unittest.TestCase):
                         path, instrument, timeframe=timeframe, min_history=100
                     )
                     self.assertTrue(result.usable, result.summary())
+
+
+class TestPerStrategyScoreThresholds(unittest.TestCase):
+    """Predeclared in docs/CRYPTO_SCORE_THRESHOLD_PREDECLARATION.md.
+
+    The family bars were one number per family, and two things were wrong with
+    that: the momentum and breakout bars of 75 sat above the score's observed
+    ceiling of 74.2, so nothing could ever pass them; and the score does not
+    mean the same thing in every family.
+    """
+
+    def test_the_predeclared_table_is_what_is_in_force(self) -> None:
+        from tradermaximus.regime.engine import STRATEGY_MIN_SCORE
+        self.assertEqual(STRATEGY_MIN_SCORE["STRATEGY_014"], 53.4)
+        self.assertIsNone(STRATEGY_MIN_SCORE["STRATEGY_012"])
+        self.assertIsNone(STRATEGY_MIN_SCORE["STRATEGY_013"])
+
+    def test_strategies_with_too_few_candidates_keep_their_family_bar(self) -> None:
+        """n=6, 20 and 0 respectively. Nothing concluded, nothing changed."""
+        from tradermaximus.regime.engine import family_minimum_score, strategy_minimum_score
+        for strategy_id, family in (("STRATEGY_002", "pullback"),
+                                    ("STRATEGY_004", "reversal"),
+                                    ("STRATEGY_009", "institutional")):
+            with self.subTest(strategy=strategy_id):
+                self.assertEqual(
+                    strategy_minimum_score(strategy_id, family),
+                    family_minimum_score(family),
+                )
+
+    def test_every_bar_in_force_is_inside_the_scores_observed_range(self) -> None:
+        """The defect being corrected, pinned so it cannot come back.
+
+        The score's observed ceiling across 3,223 candidates is 74.2. A bar
+        above that is not strict, it is closed — and nothing reported an error
+        when it was.
+        """
+        from tradermaximus.regime.engine import STRATEGY_MIN_SCORE
+        observed_ceiling = 74.2
+        for strategy_id, bar in STRATEGY_MIN_SCORE.items():
+            if bar is None:
+                continue
+            with self.subTest(strategy=strategy_id):
+                self.assertLess(bar, observed_ceiling, f"{strategy_id} is gated above the ceiling")
+
+    def test_an_ungated_strategy_still_cannot_trade_a_vetoing_regime(self) -> None:
+        """`None` must never leak into the risk engine's veto meaning.
+
+        The risk engine reads `minimum_score is None` as "this regime permits
+        no new positions". A strategy that is merely ungated by score must not
+        arrive there looking identical to a vetoed regime, in either direction.
+        """
+        from tradermaximus.regime.engine import (
+            Regime, RegimeState, effective_strategy_minimum_score, minimum_score,
+        )
+        blocked = [
+            r for r in Regime
+            if minimum_score(RegimeState(primary=r, tags=frozenset(), score=0.0,
+                                         confidence=0.8)) is None
+        ]
+        self.assertTrue(blocked, "expected at least one regime that permits nothing")
+        for regime in blocked:
+            state = RegimeState(primary=regime, tags=frozenset(), score=0.0, confidence=0.8)
+            self.assertIsNone(
+                effective_strategy_minimum_score("STRATEGY_012", "momentum", state),
+                f"{regime.value} must still veto an ungated strategy",
+            )
+
+        tradeable = RegimeState(primary=Regime.TREND_UP, tags=frozenset(),
+                                score=75.0, confidence=0.9)
+        self.assertEqual(
+            effective_strategy_minimum_score("STRATEGY_012", "momentum", tradeable), 0.0,
+            "an ungated strategy in a tradeable regime needs a numeric floor, not None",
+        )
+        self.assertEqual(
+            effective_strategy_minimum_score("STRATEGY_014", "momentum", tradeable), 53.4,
+        )
+
+    def test_no_hard_risk_limit_moved_with_this_change(self) -> None:
+        from tradermaximus.risk.limits import HardLimits, limits_for
+        crypto = limits_for(AssetClass.CRYPTO)
+        self.assertEqual(HardLimits().max_risk_per_trade, 0.005)
+        self.assertEqual(crypto.max_stop_pct, 0.05)
+        self.assertEqual(crypto.max_positions, 3)

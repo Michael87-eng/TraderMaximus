@@ -172,6 +172,39 @@ def block_bootstrap(rets: list[float], block: int, *, sims: int = SIMULATIONS,
     return positive / sims
 
 
+
+def pooled_sharpe(trades: list[TradeRecord], equity: float = 100_000.0) -> float:
+    """Annualised Sharpe from a pooled trade set, with its method stated.
+
+    `compute_metrics(trades)` with no equity curve returns Sharpe 0.0, because
+    it derives Sharpe from the curve. The aggregate row was therefore reporting
+    0.00 while individual folds reported 1.51, 0.87 and 1.08 — gates P6 and P7
+    were testing a value nobody had computed. Fixed here rather than in
+    `compute_metrics`, whose per-fold behaviour is correct and tested.
+
+    Method: per-trade returns on starting equity, annualised by the OBSERVED
+    trade frequency over the span the trades actually cover. That is the right
+    scaling for an irregular, event-driven series — annualising by calendar
+    bars would assume a position is held continuously, which a strategy in cash
+    half the time is not.
+    """
+    if len(trades) < 3:
+        return 0.0
+    closed = [t for t in trades if t.closed_at]
+    if len(closed) < 3:
+        return 0.0
+    rets = [t.pnl / equity for t in closed]
+    sd = statistics.pstdev(rets)
+    if sd == 0:
+        return 0.0
+    closed.sort(key=lambda t: t.closed_at)
+    span_days = (closed[-1].closed_at - closed[0].closed_at).total_seconds() / 86400.0
+    if span_days <= 0:
+        return 0.0
+    trades_per_year = len(closed) / (span_days / 365.0)
+    return statistics.fmean(rets) / sd * math.sqrt(trades_per_year)
+
+
 @dataclass
 class Segment:
     name: str
@@ -287,6 +320,7 @@ def main() -> int:
         return 0
 
     agg = compute_metrics(all_trades)
+    agg_sharpe = pooled_sharpe(all_trades)
     years = {t.closed_at.year for t in all_trades if t.closed_at}
     regimes = {t.regime for t in all_trades}
     by_year: Counter = Counter()
@@ -311,10 +345,10 @@ def main() -> int:
          f"{worst_dd:.1%} vs < {gates['P4']:.0%}"),
         ("P5 net OOS profit factor", agg.profit_factor > gates["P5"],
          f"{agg.profit_factor:.2f} vs > {gates['P5']}"),
-        ("P6 net OOS Sharpe", agg.sharpe > gates["P6"],
-         f"{agg.sharpe:.2f} vs > {gates['P6']}"),
-        ("P7 beats best benchmark Sharpe", agg.sharpe > best_bench_sharpe,
-         f"{agg.sharpe:.2f} vs best benchmark {best_bench_sharpe:.2f}"),
+        ("P6 net OOS Sharpe", agg_sharpe > gates["P6"],
+         f"{agg_sharpe:.2f} vs > {gates['P6']} (pooled, trade-frequency annualised)"),
+        ("P7 beats best benchmark Sharpe", agg_sharpe > best_bench_sharpe,
+         f"{agg_sharpe:.2f} vs best benchmark {best_bench_sharpe:.2f}"),
         ("P8 block bootstrap >= 90%", (mc == mc) and mc >= 0.90,
          f"{mc:.1%}" if mc == mc else "not computable (too few trades for blocks)"),
         ("P9 no year > 50% of P&L", worst_year_share <= 0.50,
