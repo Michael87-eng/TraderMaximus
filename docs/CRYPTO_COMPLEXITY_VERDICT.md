@@ -4,6 +4,23 @@
 > architecture does not, what is the justification for continuing to build the
 > complex system?
 
+> **REVISED 2026-12-28.** The measurement this document named as "the single
+> most valuable next measurement" has now been run
+> (`docs/CRYPTO_SCORE_FILTER_TEST.md`), and it changes the answer below.
+>
+> The score does **not** reject the 200DMA because it judges that rule badly.
+> Within STRATEGY_014 the score ranks setups well — top decile +4.60% against
+> bottom decile −1.72%, monotone, n=1,593. It rejects the rule because the
+> momentum bar is 75 and **the highest score ever observed across 2,950
+> momentum candidates is 74.2**. The gate is not selective; it is shut.
+>
+> So the conclusion "the scoring engine systematically prefers complexity over
+> performance" is too strong, and the recommendation below is narrowed: the
+> score cannot be a **global** gate (it is inverted within STRATEGY_012 and
+> STRATEGY_013), but for STRATEGY_014 it adds value and should be kept,
+> per-strategy, with a threshold inside its own range. Read that document
+> before acting on this one.
+
 ## The answer
 
 **There is none, on the current evidence. Consolidate to the simpler system.**
