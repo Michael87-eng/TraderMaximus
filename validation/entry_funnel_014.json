@@ -1,0 +1,18 @@
+{
+  "totals": {
+    "bars": 5938,
+    "raw_200dma_long": 3253,
+    "014_triggered": 3253,
+    "014_family_vetoed": 828,
+    "014_regime_permits_nothing": 832,
+    "014_regime_ok": 1593,
+    "014_below_own_score_bar": 786,
+    "014_qualifies": 807,
+    "014_lost_selection": 805,
+    "014_WINS_SELECTION": 2
+  },
+  "lost_to": {
+    "STRATEGY_012": 805
+  },
+  "median_margin": 0.0
+}

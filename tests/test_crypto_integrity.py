@@ -524,3 +524,67 @@ class TestDeclaredLadderIsHonoured(unittest.TestCase):
                 self.assertEqual(spec.target_ladder, ladder)
                 self.assertEqual(spec.stop.max_stop_pct, 0.05)
                 self.assertIsNone(spec.stop.structure_source)
+
+
+class TestSameFamilyTieBreak(unittest.TestCase):
+    """Characterisation test for the entry block, NOT a fix.
+
+    docs/CRYPTO_ENTRY_BLOCK.md: STRATEGY_014 qualified on 807 bars and won
+    selection on 2. It lost all 805 others to STRATEGY_012, every one of them on
+    an EXACT score tie — median and mean margin of defeat 0.0 points — broken by
+    position in the `ALL_STRATEGIES` tuple.
+
+    These tests pin the mechanism so it cannot be mistaken for a threshold
+    problem again. They assert what the code currently DOES. Fixing it changes
+    behaviour and is the user's decision.
+    """
+
+    def test_max_breaks_ties_by_iteration_order(self) -> None:
+        """The whole mechanism in one line."""
+        candidates = [("STRATEGY_012", 59.6), ("STRATEGY_014", 59.6)]
+        self.assertEqual(max(candidates, key=lambda c: c[1])[0], "STRATEGY_012")
+        # Reversing the list reverses the winner. Nothing about merit changes.
+        self.assertEqual(max(reversed(candidates), key=lambda c: c[1])[0],
+                         "STRATEGY_014")
+
+    def test_012_precedes_014_so_it_wins_every_tie(self) -> None:
+        from tradermaximus.strategy.library import ALL_STRATEGIES
+        order = [s.id for s in ALL_STRATEGIES]
+        self.assertLess(order.index("STRATEGY_012"), order.index("STRATEGY_014"))
+
+    def test_the_rubric_cannot_separate_two_strategies_of_one_family(self) -> None:
+        """Why the tie happens at all.
+
+        The nine-component score is a function of features, regime and family.
+        A strategy's identity is not an input, so two momentum strategies
+        triggering on the same bar must score identically — there is no
+        component that could distinguish them.
+        """
+        import inspect
+        from tradermaximus.strategy.scoring import SignalScoringEngine
+        signature = inspect.signature(SignalScoringEngine.score)
+        self.assertNotIn("strategy_id", signature.parameters)
+
+    def test_014_can_only_trigger_where_012_may_not(self) -> None:
+        """The adverse selection the tie-break creates.
+
+        STRATEGY_012 needs close > ma50 AND adx > 25; STRATEGY_014 needs only
+        close > ma200. So 014 reaches the book exactly on the bars where price
+        is above its long average while short-term momentum has already failed
+        — the worst moment to open a trend-following long, and the only moment
+        it is allowed to.
+        """
+        from tradermaximus.strategy.library import STRATEGIES_BY_ID
+        names_012 = {c.name for c in STRATEGIES_BY_ID["STRATEGY_012"].entry_conditions}
+        names_014 = {c.name for c in STRATEGIES_BY_ID["STRATEGY_014"].entry_conditions}
+        self.assertEqual(names_014, {"close_above_ma200"})
+        self.assertEqual(names_012, {"close_above_ma50", "adx_above_25"})
+        self.assertTrue(names_012.isdisjoint(names_014),
+                        "the two trigger on different conditions, so they tie on "
+                        "score while disagreeing about the trade")
+
+    def test_selection_keeps_exactly_one_candidate_per_symbol_per_bar(self) -> None:
+        import inspect
+        from tradermaximus.strategy.engine import StrategyEngine
+        source = inspect.getsource(StrategyEngine)
+        self.assertIn("best = max(qualifying, key=lambda c: c.total)", source)
