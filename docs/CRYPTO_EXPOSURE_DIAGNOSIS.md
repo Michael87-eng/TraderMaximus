@@ -122,9 +122,37 @@ Three options, and two of them need a decision that is not mine:
    being held to, on the same windows, out of sample. The honest version of
    "best crypto trading system" may be a moving average and a risk engine that
    stays out of its way.
-3. **Keep the system as a small-exposure overlay** beside a trend core. Worth
-   testing, but its premise — that the system's edge is uncorrelated with the
-   trend core's — is **unmeasured**, and 87% of its trades are a one-day
-   momentum rule that fires in exactly the regimes a 200DMA is long. The
-   correlation has to be measured before the allocation is designed, not
-   assumed.
+3. **Keep the system as a small-exposure overlay** beside a trend core.
+   **Measured, and refused — see section 6.**
+
+## 6. The overlay premise, measured
+
+An overlay beside a trend core is only worth building if the system's edge is
+*uncorrelated* with the core's. That was asserted. It is false.
+
+Of the 334 days the system held a position, the BTC 200-day MA was **also long
+on 316 of them — 94.6%**. The 200DMA is long on 52.9% of all days, so the
+system's activity is concentrated **1.79×** into exactly the periods the
+benchmark is already invested.
+
+| strategy | active days | 200DMA also long |
+|---|---:|---:|
+| STRATEGY_012 (87% of all trades) | 246 | **100.0%** |
+| STRATEGY_013 | 117 | 84.6% |
+| STRATEGY_014 | 11 | **100.0%** |
+
+STRATEGY_012 **never once** traded on a day the 200DMA was flat. STRATEGY_014
+cannot, by construction — its entry condition *is* `close_above_ma200`.
+
+So the system is not an independent source of return sitting beside a trend
+core. It is a **strict subset of that core's long periods, held at about a
+twenty-second of the size.** An "idle-cash sweep" that moves capital out of a
+200DMA long position and into a system trade would be selling a full-size long
+to buy a smaller long, in the same asset, in the same direction, in the same
+regime. That is not diversification. It is de-leveraging with extra steps and
+extra fees.
+
+Any overlay or core-satellite design built on the uncorrelated premise would
+have inherited this without noticing. The premise had to be measured first, and
+measuring it costs one afternoon against the cost of allocating real capital on
+a false assumption.
