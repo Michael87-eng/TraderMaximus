@@ -543,8 +543,20 @@ class Backtester:
             if (stop_distance and signal.side is Side.LONG)
             else (average + stop_distance if stop_distance else None)
         )
+        # The strategy's DECLARED ladder, not one inferred from its type.
+        # Selecting by `strategy_type` meant STRATEGY_014, type "momentum", got
+        # the momentum ladder (+10%/+15%) rather than the "scale_out" its spec
+        # asks for — the third field in this project declared on a spec and read
+        # by nothing. Falls back to the type when a spec names no ladder, which
+        # is every equity and FX strategy, so their behaviour is unchanged.
+        spec_for_ladder = STRATEGIES_BY_ID.get(signal.strategy_id)
+        ladder_key = (
+            spec_for_ladder.target_ladder
+            if spec_for_ladder is not None and spec_for_ladder.target_ladder
+            else str(signal.features.get("strategy_type", "momentum"))
+        )
         ladder = self.targets.ladder_for(
-            str(signal.features.get("strategy_type", "momentum")),
+            ladder_key,
             trend_strength=signal.features.get("adx_14"),
         )
         book.open_position(

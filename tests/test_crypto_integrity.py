@@ -478,3 +478,49 @@ class TestStrategyStopSpecIsHonoured(unittest.TestCase):
         from tradermaximus.risk.limits import HardLimits, limits_for
         self.assertEqual(HardLimits().max_risk_per_trade, 0.005)
         self.assertEqual(limits_for(AssetClass.CRYPTO).max_exposure_per_trade, 0.05)
+
+
+class TestDeclaredLadderIsHonoured(unittest.TestCase):
+    """The spec's `target_ladder` must reach the engine.
+
+    The backtester selected by `strategy_type`, so STRATEGY_014 (type
+    "momentum") ran the momentum ladder rather than the "scale_out" its spec
+    declared — the third field in this project declared on a spec and read by
+    nothing, after the dead risk limits and the never-passed StopSpec.
+    """
+
+    def test_backtester_reads_the_spec_not_the_type(self) -> None:
+        import inspect
+        from tradermaximus.research import backtest
+        source = inspect.getsource(backtest)
+        self.assertIn("spec_for_ladder.target_ladder", source)
+
+    def test_every_spec_declares_the_ladder_it_was_validated_on(self) -> None:
+        """Spec and engine must agree, so a result is reproducible from the spec.
+
+        The crypto three declared "scale_out" while running momentum/breakout.
+        Honouring "scale_out" was tested (cell B) and cost $2,481 across
+        STRATEGY_012 and _013; see docs/CRYPTO_LADDER_RESULT.md. The specs now
+        state what every result in this project was actually produced with.
+        """
+        from tradermaximus.strategy.library import ALL_STRATEGIES
+        from tradermaximus.risk.targets import LADDERS
+        for spec in ALL_STRATEGIES:
+            with self.subTest(strategy=spec.id):
+                self.assertIn(spec.target_ladder, LADDERS)
+
+    def test_trend_hold_has_no_rungs(self) -> None:
+        """Kept as a tested, available option even though it lost."""
+        from tradermaximus.risk.targets import LADDERS
+        self.assertEqual(LADDERS["trend_hold"].targets, ())
+
+    def test_the_reverted_configuration_is_what_is_in_force(self) -> None:
+        from tradermaximus.strategy.library import STRATEGIES_BY_ID
+        for sid, ladder in (("STRATEGY_012", "momentum"),
+                            ("STRATEGY_013", "breakout"),
+                            ("STRATEGY_014", "momentum")):
+            with self.subTest(strategy=sid):
+                spec = STRATEGIES_BY_ID[sid]
+                self.assertEqual(spec.target_ladder, ladder)
+                self.assertEqual(spec.stop.max_stop_pct, 0.05)
+                self.assertIsNone(spec.stop.structure_source)

@@ -670,7 +670,7 @@ CRYPTO_TREND_MEDIUM = StrategySpec(
         _below_feature_for_two_bars("ema20", name="close_below_ema20_two_bars"),
     ),
     stop=StopSpec(atr_multiplier=2.0, max_stop_pct=0.05, use_structure=False),
-    target_ladder="scale_out",
+    target_ladder="momentum",
     min_data_points=300,
     max_holding_days=42,          # ~6 weeks, the stated upper holding bound
     notes="PROVISIONAL RESEARCH DEFAULT. Medium horizon, 4h-1d signal bars. "
@@ -696,7 +696,7 @@ CRYPTO_DONCHIAN_MEDIUM = StrategySpec(
         _below_feature_for_two_bars("ema20", name="close_below_ema20_two_bars"),
     ),
     stop=StopSpec(atr_multiplier=2.0, max_stop_pct=0.05, use_structure=False),
-    target_ladder="scale_out",
+    target_ladder="breakout",
     min_data_points=300,
     max_holding_days=42,
     notes="PROVISIONAL RESEARCH DEFAULT. Donchian breakout, closing basis.",
@@ -762,7 +762,7 @@ TREND_TO_CASH_200DMA = StrategySpec(
     # engine; writing them here again, now that the spec IS honoured, would
     # size the position at 0.51% of equity and cut exposure to a third.
     stop=StopSpec(atr_multiplier=2.0, max_stop_pct=0.05, use_structure=False),
-    target_ladder="scale_out",
+    target_ladder="momentum",
     min_data_points=300,
     max_holding_days=None,          # held until the average says otherwise
     notes="Task 3. The benchmark as a candidate. PROVISIONAL RESEARCH DEFAULT; "

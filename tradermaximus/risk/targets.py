@@ -127,7 +127,20 @@ ATR_SCALE_OUT_MULTIPLES: tuple[tuple[float, float, str], ...] = (
     (3.0, 0.30, "TP2"),
 )
 
-LADDERS = dict(LADDERS) | {"scale_out": SCALE_OUT}
+#: No profit target at all: ride to the invalidation or the stop.
+#:
+#: For a trend-to-cash rule this is not an absence of a plan, it IS the plan.
+#: Trend-following earns its return from a few very large winners, and every
+#: rung on a ladder truncates exactly those. B5, the 200-day MA benchmark this
+#: project is measured against, takes no profit target whatsoever — it exits on
+#: the moving-average cross and nothing else, and that is where its Sharpe of
+#: 1.88 comes from.
+TREND_HOLD = TargetLadder(
+    targets=(),
+    hold_rule="no profit target; exit on invalidation or stop",
+)
+
+LADDERS = dict(LADDERS) | {"scale_out": SCALE_OUT, "trend_hold": TREND_HOLD}
 
 DEFAULT_LADDER = LADDERS["momentum"]
 
