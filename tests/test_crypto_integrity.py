@@ -400,3 +400,81 @@ class TestExitCommissionIsCharged(unittest.TestCase):
         for call in calls:
             self.assertIn("commission", call,
                           f"an exit path charges no fee: book.…({call.strip()[:70]}…)")
+
+
+class TestStrategyStopSpecIsHonoured(unittest.TestCase):
+    """A declared StopSpec must actually reach the stop engine.
+
+    `RiskEngine` called `StopLossEngine.compute()` with no override, so every
+    strategy's `StopSpec` was dead configuration and every stop fell back to the
+    asset-class default. STRATEGY_014 declares a trend stop and silently got
+    crypto's 5% cap — inside one average day's range for an asset whose median
+    ATR is 4.9% — so it took 2 trades in five years and lost money.
+    """
+
+    def test_signal_carries_the_specs_stop_parameters(self) -> None:
+        from tradermaximus.strategy.library import STRATEGIES_BY_ID
+        spec = STRATEGIES_BY_ID["STRATEGY_014"]
+        # The 0.35 structural stop was tested and REVERTED — see
+        # docs/CRYPTO_TREND_STOP_RESULT.md. What matters now is that whatever
+        # the spec declares is what the engine applies, which is the bug this
+        # class exists for; and that the 99.0/0.99 sentinel does not come back,
+        # because an honoured 0.99 sizes the position at 0.51% of equity.
+        self.assertEqual(spec.stop.max_stop_pct, 0.05)
+        self.assertLess(spec.stop.atr_multiplier, 10.0,
+                        "the no-stop sentinel must not return now the spec is honoured")
+
+    def test_risk_engine_passes_the_override_through(self) -> None:
+        import inspect
+        from tradermaximus.risk.engine import RiskEngine
+        source = inspect.getsource(RiskEngine)
+        for arg in ("atr_multiplier=signal.stop_atr_multiplier",
+                    "max_stop_pct=signal.stop_max_pct",
+                    "min_stop_pct=signal.stop_min_pct"):
+            self.assertIn(arg, source, f"risk engine drops {arg}")
+
+    def test_a_trend_stop_is_wider_than_the_asset_cap(self) -> None:
+        """The whole point: 0.35 must survive, not be replaced by 0.05."""
+        from tradermaximus.risk.stops import StopLossEngine
+        from tradermaximus.core.types import AssetClass, Side
+        engine = StopLossEngine()
+        # 200DMA 18% below price — a normal uptrend distance.
+        decision = engine.compute(
+            entry_price=100.0, side=Side.LONG, asset_class=AssetClass.CRYPTO,
+            atr=4.9, structure_level=82.0, max_stop_pct=0.35, min_stop_pct=0.02,
+            atr_multiplier=2.0,
+        )
+        self.assertTrue(decision.accepted, decision.reason)
+        distance_pct = decision.stop_distance / 100.0
+        self.assertGreater(distance_pct, 0.05,
+                           "a trend stop must be wider than the 5% asset cap")
+        self.assertLessEqual(distance_pct, 0.35)
+
+    def test_v4_rejection_still_holds_beyond_the_wider_cap(self) -> None:
+        """Relaxing the cap must not weaken the V4 reject-don't-tighten rule.
+
+        A structure level further away than max_stop_pct still REJECTS. The
+        rule is unchanged; only the threshold it fires at moved.
+        """
+        from tradermaximus.risk.stops import StopLossEngine, StopRejection
+        from tradermaximus.core.types import AssetClass, Side
+        engine = StopLossEngine()
+        decision = engine.compute(
+            entry_price=100.0, side=Side.LONG, asset_class=AssetClass.CRYPTO,
+            atr=4.9, structure_level=50.0,   # 50% away, beyond the 35% cap
+            max_stop_pct=0.35, min_stop_pct=0.02, atr_multiplier=2.0,
+        )
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.rejection, StopRejection.STRUCTURE_TOO_WIDE)
+
+    def test_other_strategies_keep_the_five_percent_cap(self) -> None:
+        from tradermaximus.strategy.library import STRATEGIES_BY_ID
+        for sid in ("STRATEGY_012", "STRATEGY_013", "STRATEGY_014"):
+            with self.subTest(strategy=sid):
+                self.assertEqual(STRATEGIES_BY_ID[sid].stop.max_stop_pct, 0.05)
+                self.assertIsNone(STRATEGIES_BY_ID[sid].stop.structure_source)
+
+    def test_risk_per_trade_did_not_move(self) -> None:
+        from tradermaximus.risk.limits import HardLimits, limits_for
+        self.assertEqual(HardLimits().max_risk_per_trade, 0.005)
+        self.assertEqual(limits_for(AssetClass.CRYPTO).max_exposure_per_trade, 0.05)

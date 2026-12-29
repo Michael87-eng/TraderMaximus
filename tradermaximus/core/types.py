@@ -208,6 +208,15 @@ class Signal:
     score: ScoreBreakdown = field(default_factory=lambda: ScoreBreakdown({}))
     structure_level: float | None = None
     atr: float | None = None
+    #: The strategy's own stop parameters, carried so the risk engine can
+    #: honour them. Before these existed, `RiskEngine` called
+    #: `StopLossEngine.compute()` without any override, so EVERY strategy's
+    #: declared `StopSpec` was ignored and every stop fell back to the
+    #: asset-class default. STRATEGY_014 declares a trend stop and silently
+    #: received crypto's 5% cap, which is inside one average day's range.
+    stop_atr_multiplier: float | None = None
+    stop_max_pct: float | None = None
+    stop_min_pct: float | None = None
     regime: str = "UNKNOWN"
     regime_confidence: float = 0.0
     features: Mapping[str, Any] = field(default_factory=dict)

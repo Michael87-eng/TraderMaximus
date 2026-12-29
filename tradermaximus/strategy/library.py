@@ -749,7 +749,19 @@ TREND_TO_CASH_200DMA = StrategySpec(
     # No protective stop: the average is the exit. 0.99 is "effectively none"
     # and is clamped by the asset class's own max_stop_pct in any case, which
     # is itself a finding — see docs/CRYPTO_REGIME_RECALIBRATION.md.
-    stop=StopSpec(atr_multiplier=99.0, max_stop_pct=0.99, use_structure=False),
+    # REVERTED. docs/CRYPTO_TREND_STOP_RESULT.md records the failed hypothesis:
+    # a structural stop at the 200-day MA with a 35% cap made this strategy
+    # behave exactly as designed — median hold 4 days to 28, max 57, position
+    # 4.61% to 1.41% — and it lost MORE, -805 against -250, taking the whole
+    # system from +8,324 to +7,764. The mechanism was right and the hypothesis
+    # was wrong, so it is reverted rather than re-tuned.
+    #
+    # This now states what the engine actually applied before the StopSpec
+    # wiring was fixed, instead of a 99.0/0.99 sentinel that was silently
+    # discarded. Those numbers meant "no stop" and never reached the stop
+    # engine; writing them here again, now that the spec IS honoured, would
+    # size the position at 0.51% of equity and cut exposure to a third.
+    stop=StopSpec(atr_multiplier=2.0, max_stop_pct=0.05, use_structure=False),
     target_ladder="scale_out",
     min_data_points=300,
     max_holding_days=None,          # held until the average says otherwise

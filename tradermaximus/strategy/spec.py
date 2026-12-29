@@ -129,6 +129,16 @@ class StopSpec:
     min_stop_pct: float | None = None
     use_structure: bool = True
     time_stop_days: int | None = None
+    #: Which feature the structural stop sits at. None means the pivot-based
+    #: `nearest_support()`/`nearest_resistance()`, which is right for a
+    #: pullback or a reversal — those trade *to* a swing level.
+    #:
+    #: A trend-to-cash strategy does not. Its risk control is its own
+    #: invalidation condition: STRATEGY_014 exits on `close_below_ma200`, so
+    #: the level its stop belongs at is the 200-day MA, not the nearest pivot.
+    #: Naming the feature here keeps the stop and the exit the same line
+    #: instead of two unrelated numbers that can disagree.
+    structure_source: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,6 +177,12 @@ class StrategySpec:
         """The level the stop must sit beyond, if this strategy uses structure."""
         if not self.stop.use_structure:
             return None
+        if self.stop.structure_source is not None:
+            # The strategy named the level its stop belongs at. Returning None
+            # when the feature is missing is deliberate: a trend stop with no
+            # moving average to sit at must fall through to the ATR path, not
+            # silently substitute an unrelated pivot.
+            return features.number(self.stop.structure_source)
         level = features.nearest_support() if self.side is Side.LONG else features.nearest_resistance()
         return level.price if level else None
 

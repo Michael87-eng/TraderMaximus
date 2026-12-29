@@ -310,6 +310,11 @@ class RiskEngine:
             atr=signal.atr,
             structure_level=signal.structure_level,
             volatility_percentile=signal.features.get("volatility_percentile"),
+            # The strategy's own stop parameters. Omitting these silently
+            # replaced every declared StopSpec with the asset-class default.
+            atr_multiplier=signal.stop_atr_multiplier,
+            max_stop_pct=signal.stop_max_pct,
+            min_stop_pct=signal.stop_min_pct,
         )
         if not stop.accepted:
             return reject(Rule.STOP_REJECTED, stop.reason, stop=stop)
