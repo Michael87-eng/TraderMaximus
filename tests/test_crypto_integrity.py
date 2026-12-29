@@ -292,3 +292,65 @@ class TestPerStrategyScoreThresholds(unittest.TestCase):
         self.assertEqual(HardLimits().max_risk_per_trade, 0.005)
         self.assertEqual(crypto.max_stop_pct, 0.05)
         self.assertEqual(crypto.max_positions, 3)
+
+
+class TestLikeForLikeBenchmark(unittest.TestCase):
+    """P7 must compare two numbers measured the same way.
+
+    It previously compared the system's pooled per-trade Sharpe over five
+    out-of-sample folds against the benchmark's per-bar Sharpe over the whole
+    research span, in-sample. Three mismatches at once: sample, estimator and
+    span. Correcting it moved the comparison from 1.11-vs-1.69 to
+    0.86-vs-1.88 — the gap widened, and the benchmark's figure ROSE, which is
+    the opposite of what was predicted.
+    """
+
+    def test_bar_returns_are_a_plain_ratio_series(self) -> None:
+        from tools.validate_crypto import bar_returns
+        for got, want in zip(bar_returns([1.0, 1.1, 1.21]), [0.1, 0.1]):
+            self.assertAlmostEqual(got, want, places=9)
+        self.assertEqual(bar_returns([1.0]), [])
+        # A zero or negative equity point cannot yield a return and is skipped
+        # rather than raising; a backtest that blew up should not crash the
+        # comparison that would have reported it.
+        self.assertEqual(bar_returns([0.0, 1.0]), [])
+
+    def test_sharpe_is_scale_free(self) -> None:
+        """Why 0.86 vs 1.88 is not an artifact of the system risking less.
+
+        If Sharpe moved with position size, the comparison would be measuring
+        the risk budget rather than the strategy, and levering the system up
+        would close the gap. It does not: Sharpe is invariant to a constant
+        multiple, so the gap is a property of the return stream itself.
+        """
+        from tools.validate_crypto import sharpe
+        base = [0.01, -0.005, 0.02, 0.0, -0.01, 0.015, 0.003]
+        for multiple in (0.1, 2.0, 50.0):
+            self.assertAlmostEqual(
+                sharpe([r * multiple for r in base], 365),
+                sharpe(base, 365),
+                places=9,
+                msg="Sharpe must not move with position size",
+            )
+
+    def test_the_benchmark_set_covers_both_traded_pairs(self) -> None:
+        """B6 was added because the system trades BTC and ETH.
+
+        Restricting the trend benchmark to BTC handed it an arbitrary advantage
+        or handicap depending on which pair happened to run better in a window.
+        """
+        import inspect
+        from tools import validate_crypto
+        source = inspect.getsource(validate_crypto)
+        for name in ("B2 buy-and-hold BTC", "B3 buy-and-hold ETH",
+                     "B4 50/50 monthly rebalance",
+                     "B5 BTC 200-bar MA to cash", "B6 ETH 200-bar MA to cash"):
+            self.assertIn(name, source)
+
+    def test_p7_compares_per_bar_to_per_bar(self) -> None:
+        """Wiring test: the gate must not silently revert to mixed estimators."""
+        import inspect
+        from tools import validate_crypto
+        source = inspect.getsource(validate_crypto.main)
+        self.assertIn("system_sharpe_bar > best_bench_sharpe", source)
+        self.assertIn("both per-bar, same windows", source)

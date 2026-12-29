@@ -145,6 +145,50 @@ def ma_trend_to_cash(candles: list[Candle], window: int = 200) -> dict:
             "switches": switches, "round_trips": switches / 2.0}
 
 
+
+def bar_returns(curve: list[float]) -> list[float]:
+    """Per-bar returns from an equity curve."""
+    return [b / a - 1.0 for a, b in zip(curve, curve[1:]) if a > 0]
+
+
+def fold_benchmark_returns(
+    candles: list[Candle], fold, kind: str, *, window: int = 200,
+    partner: list[Candle] | None = None,
+) -> list[float]:
+    """A benchmark's per-bar returns over ONE fold's TEST window only.
+
+    The train window forms the moving average and is never scored, exactly as
+    it is warm-up for the system. That is the whole point of the P7 correction:
+    the old comparison scored the benchmark on the full span, in-sample, while
+    the system was scored on test windows only.
+    """
+    segment = candles[fold.train_start:fold.test_end]
+    test_from = fold.train_bars            # index within `segment`
+    if kind == "hold":
+        closes = [c.close for c in segment]
+        cost = (FEE_BPS_PER_SIDE + SPREAD_BPS) / 10_000.0
+        base = closes[test_from]
+        curve = [(c / base) for c in closes[test_from:]]
+        if curve:
+            curve[0] *= (1.0 - cost)       # one entry charged inside the window
+        return bar_returns(curve)
+    if kind == "ma":
+        sim = ma_trend_to_cash(segment, window=window)
+        # ma_trend_to_cash's curve starts at `window`; slice to the test window.
+        offset = max(0, test_from - window)
+        curve_rets = sim["rets"][offset:]
+        return curve_rets
+    if kind == "mix" and partner is not None:
+        other = partner[fold.train_start:fold.test_end]
+        pair = {"a": segment[test_from:], "b": other[test_from:]}
+        n = min(len(pair["a"]), len(pair["b"]))
+        if n < 3:
+            return []
+        sim = rebalanced_mix({"a": pair["a"][:n], "b": pair["b"][:n]})
+        return sim["rets"]
+    return []
+
+
 def sharpe(rets: list[float], ppy: int) -> float:
     if len(rets) < 3:
         return 0.0
@@ -263,14 +307,17 @@ def main() -> int:
     label = "HOLDOUT (evaluated once)" if args.holdout else "research"
     bench = max(source.values(), key=len)
 
-    # --- benchmarks ---------------------------------------------------------
-    print(f"\n  BENCHMARKS over the {label} span")
+    # --- benchmarks, whole span: CONTEXT ONLY, NOT the P7 comparison -------
+    print(f"\n  BENCHMARKS over the whole {label} span — CONTEXT ONLY")
+    print(f"  (in-sample and continuous; NOT what P7 compares against — see")
+    print(f"   docs/CRYPTO_P7_METHOD.md and the like-for-like table below)")
     print(f"  {'benchmark':34}{'return':>13}{'Sharpe':>8}{'max DD':>8}{'inv':>6}{'round trips':>12}")
     marks = {
         "B2 buy-and-hold BTC": buy_and_hold(source["BTCUSDT"]),
         "B3 buy-and-hold ETH": buy_and_hold(source["ETHUSDT"]),
         "B4 50/50 monthly rebalance": rebalanced_mix(source),
         "B5 BTC 200-bar MA to cash": ma_trend_to_cash(source["BTCUSDT"]),
+        "B6 ETH 200-bar MA to cash": ma_trend_to_cash(source["ETHUSDT"]),
     }
     def fmt_return(x: float) -> str:
         return f"{x:>12.1%}" if abs(x) < 1_000 else f"{1.0 + x:>11.3g}x"
@@ -281,7 +328,7 @@ def main() -> int:
         print(f"  {name:34}{fmt_return(m['return'])}{sharpe(m['rets'], ppy):>8.2f}"
               f"{m['max_dd']:>8.1%}{m['time_invested']:>6.0%}"
               f"{(f'{rt:,.0f}' if rt is not None else '1'):>12}")
-    best_bench_sharpe = max(sharpe(m["rets"], ppy) for m in marks.values())
+    insample_best = max(sharpe(m["rets"], ppy) for m in marks.values())
 
     # --- folds -------------------------------------------------------------
     folds = plan_walk_forward_folds(
@@ -296,6 +343,15 @@ def main() -> int:
     universe = {_instrument(s): c for s, c in source.items()}
     all_trades: list[TradeRecord] = []
     fold_rows = []
+    # Per-bar returns over TEST WINDOWS ONLY, for the system and every
+    # benchmark, concatenated across the non-overlapping folds. This is the
+    # like-for-like series P7 is computed from; see docs/CRYPTO_P7_METHOD.md.
+    system_rets: list[float] = []
+    bench_rets: dict[str, list[float]] = {
+        "B2 buy-and-hold BTC": [], "B3 buy-and-hold ETH": [],
+        "B4 50/50 monthly rebalance": [],
+        "B5 BTC 200-bar MA to cash": [], "B6 ETH 200-bar MA to cash": [],
+    }
     print(f"  {'fold':8}{'trades':>8}{'win':>8}{'net PF':>9}{'Sharpe':>9}{'maxDD':>8}")
     for fold in folds:
         sliced = {i: c[fold.train_start:fold.test_end] for i, c in universe.items()}
@@ -311,6 +367,51 @@ def main() -> int:
               f"{m.sharpe:>9.2f}{m.max_drawdown:>8.1%}")
         fold_rows.append(m)
         all_trades.extend(seg.trades)
+
+        # The backtester marks equity on every bar of the slice, warm-up
+        # included. Those flat bars are not part of the test window and
+        # leaving them in would understate the system's own volatility.
+        curve = list(seg.curve)
+        if len(curve) > fold.test_bars:
+            curve = curve[-(fold.test_bars + 1):]
+        system_rets.extend(bar_returns(curve))
+
+        btc = source["BTCUSDT"]
+        eth = source["ETHUSDT"]
+        bench_rets["B2 buy-and-hold BTC"].extend(
+            fold_benchmark_returns(btc, fold, "hold"))
+        bench_rets["B3 buy-and-hold ETH"].extend(
+            fold_benchmark_returns(eth, fold, "hold"))
+        bench_rets["B4 50/50 monthly rebalance"].extend(
+            fold_benchmark_returns(btc, fold, "mix", partner=eth))
+        bench_rets["B5 BTC 200-bar MA to cash"].extend(
+            fold_benchmark_returns(btc, fold, "ma"))
+        bench_rets["B6 ETH 200-bar MA to cash"].extend(
+            fold_benchmark_returns(eth, fold, "ma"))
+
+    # --- the like-for-like comparison P7 uses ------------------------------
+    print(f"\n  LIKE-FOR-LIKE over the SAME {len(fold_rows)} test windows")
+    print(f"  (per-bar Sharpe on the equity curve, annualised at {ppy};")
+    print(f"   train bars form the MA and are never scored, for either side)")
+    print(f"  {'series':34}{'bars':>8}{'Sharpe':>9}{'mean/bar':>11}")
+    system_sharpe_bar = sharpe(system_rets, ppy)
+    print(f"  {'THE SYSTEM':34}{len(system_rets):>8}{system_sharpe_bar:>9.2f}"
+          f"{(statistics.fmean(system_rets) if system_rets else 0.0):>11.4%}")
+    print(f"  {'B1 cash (USD)':34}{0:>8}{0.0:>9.2f}{0.0:>11.4%}")
+    oos_bench: dict[str, float] = {}
+    for name, rets in bench_rets.items():
+        if len(rets) < 3:
+            print(f"  {name:34}{len(rets):>8}   (too few bars)")
+            continue
+        sh = sharpe(rets, ppy)
+        oos_bench[name] = sh
+        print(f"  {name:34}{len(rets):>8}{sh:>9.2f}{statistics.fmean(rets):>11.4%}")
+    best_bench_sharpe = max(oos_bench.values()) if oos_bench else 0.0
+    best_bench_name = max(oos_bench, key=oos_bench.get) if oos_bench else "none"
+    print(f"\n  best benchmark on the same windows: {best_bench_name} "
+          f"at {best_bench_sharpe:.2f}")
+    print(f"  (whole-span in-sample best was {insample_best:.2f} — the figure "
+          f"P7 used to be compared against)")
 
     # --- gate evaluation ---------------------------------------------------
     print(f"\n  AGGREGATE over {len(fold_rows)} folds")
@@ -347,8 +448,10 @@ def main() -> int:
          f"{agg.profit_factor:.2f} vs > {gates['P5']}"),
         ("P6 net OOS Sharpe", agg_sharpe > gates["P6"],
          f"{agg_sharpe:.2f} vs > {gates['P6']} (pooled, trade-frequency annualised)"),
-        ("P7 beats best benchmark Sharpe", agg_sharpe > best_bench_sharpe,
-         f"{agg_sharpe:.2f} vs best benchmark {best_bench_sharpe:.2f}"),
+        ("P7 beats best benchmark Sharpe",
+         system_sharpe_bar > best_bench_sharpe,
+         f"{system_sharpe_bar:.2f} vs {best_bench_name} {best_bench_sharpe:.2f} "
+         f"(both per-bar, same windows)"),
         ("P8 block bootstrap >= 90%", (mc == mc) and mc >= 0.90,
          f"{mc:.1%}" if mc == mc else "not computable (too few trades for blocks)"),
         ("P9 no year > 50% of P&L", worst_year_share <= 0.50,
