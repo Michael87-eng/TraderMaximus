@@ -1,0 +1,17 @@
+{
+  "split": 0.5,
+  "combined_sharpe": 0.7539241182934407,
+  "sleeve_sharpe": {
+    "trend": 0.5711324218998135,
+    "system": 0.8347244732754824
+  },
+  "sleeve_trades": {
+    "trend": 80,
+    "system": 97
+  },
+  "sleeve_net": {
+    "trend": 2951.9304621301426,
+    "system": 4241.321181689483
+  },
+  "best_benchmark_sharpe": 1.8841882467126776
+}

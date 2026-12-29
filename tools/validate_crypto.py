@@ -21,6 +21,7 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from collections.abc import Sequence
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -29,6 +30,8 @@ from tradermaximus.core.types import AssetClass, Candle, Instrument, Timeframe, 
 from tradermaximus.data.csv_loader import load_series
 from tradermaximus.observability.metrics import compute_metrics, max_drawdown
 from tradermaximus.regime.engine import MarketContext
+from tradermaximus.strategy.engine import StrategyEngine
+from tradermaximus.strategy.spec import StrategySpec
 from tradermaximus.research.backtest import BacktestConfig, Backtester
 from tradermaximus.research.validation import plan_walk_forward_folds
 
@@ -258,14 +261,25 @@ class Segment:
 
 
 def run_segment(name: str, universe: dict, bench: list[Candle], *,
-                timeframe: Timeframe, warmup: int, ppy: int) -> Segment:
+                timeframe: Timeframe, warmup: int, ppy: int,
+                strategies: Sequence[StrategySpec] | None = None,
+                equity: float = 100_000.0,
+                max_positions: int = 3) -> Segment:
+    """Run one backtest segment.
+
+    `strategies` restricts the candidate set, and `equity` sets the sleeve's
+    capital — together they are what makes an independent sleeve possible. The
+    default is the whole library at full capital, which is every existing
+    caller's behaviour unchanged.
+    """
     try:
+        engine = (StrategyEngine(strategies) if strategies is not None else None)
         result = Backtester(BacktestConfig(
-            starting_equity=100_000.0, warmup_bars=warmup, seed=7,
+            starting_equity=equity, warmup_bars=warmup, seed=7,
             periods_per_year=ppy, taker_fee_bps=FEE_BPS_PER_SIDE,
             spread_bps=SPREAD_BPS, random_slippage_bps=SLIPPAGE_BPS,
-            max_positions=3,
-        )).run(universe, timeframe=timeframe, benchmark=bench,
+            max_positions=max_positions,
+        ), strategy_engine=engine).run(universe, timeframe=timeframe, benchmark=bench,
                market_context=MarketContext(breadth_index=0.5, new_highs_ratio=0.55,
                                             correlation_change=0.15))
         return Segment(name, list(result.trades), result.equity_values)
