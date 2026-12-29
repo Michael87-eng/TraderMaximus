@@ -354,3 +354,49 @@ class TestLikeForLikeBenchmark(unittest.TestCase):
         source = inspect.getsource(validate_crypto.main)
         self.assertIn("system_sharpe_bar > best_bench_sharpe", source)
         self.assertIn("both per-bar, same windows", source)
+
+
+class TestExitCommissionIsCharged(unittest.TestCase):
+    """A round trip at an unchanged price must LOSE money.
+
+    Found while diagnosing low exposure: `costs` was 0.0 on all 95 trades of
+    the medium-horizon walk-forward, and the 14 trades whose exit price equalled
+    their entry price reported P&L of exactly 0.00. A real round trip at the
+    same price pays two fees.
+
+    Root cause: `open_position` is called with
+    `commission=sum(f.commission for f in ack.fills)`, but every exit path in
+    `_manage_positions` — stop_loss, target, invalidation, time_stop, and the
+    backtest_end sweep — called `close_position`/`reduce_position` without a
+    `commission` argument, which defaults to 0.0. So entry fees were charged to
+    cash and exit fees were never charged at all.
+    """
+
+    def test_a_flat_round_trip_loses_both_fees(self) -> None:
+        from tradermaximus.portfolio.book import PositionBook
+        from tradermaximus.core.types import AssetClass, Side
+        book = PositionBook(100_000.0)
+        book.open_position(
+            symbol="BTCUSDT", asset_class=AssetClass.CRYPTO, side=Side.LONG,
+            quantity=1.0, entry_price=10_000.0, strategy_id="T", stop_price=9_500.0,
+            targets=(), commission=10.0,
+        )
+        record = book.close_position("BTCUSDT", 10_000.0, reason="stop_loss",
+                                     commission=10.0)
+        self.assertIsNotNone(record)
+        self.assertEqual(record.costs, 10.0, "exit commission must reach the record")
+        self.assertLess(record.pnl, 0.0,
+                        "a flat round trip must lose money, not break even")
+        # Equity must be down both fees, not one.
+        self.assertAlmostEqual(book.cash, 100_000.0 - 20.0, places=6)
+
+    def test_backtester_passes_commission_on_every_exit_path(self) -> None:
+        """Wiring test: an exit that forgets the fee is the bug being fixed."""
+        import re
+        source = Path("tradermaximus/research/backtest.py").read_text()
+        calls = re.findall(r"book\.(?:close_position|reduce_position)\((.*?)\)",
+                           source, re.DOTALL)
+        self.assertGreaterEqual(len(calls), 5, "expected every exit path to be found")
+        for call in calls:
+            self.assertIn("commission", call,
+                          f"an exit path charges no fee: book.…({call.strip()[:70]}…)")

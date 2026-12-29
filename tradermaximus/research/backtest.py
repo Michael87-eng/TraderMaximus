@@ -195,6 +195,24 @@ def derived_scoring_inputs(
     )
 
 
+def exit_commission(quantity: float, price: float, cfg: BacktestConfig | None) -> float:
+    """The taker fee an exit pays.
+
+    Exits in `_manage_positions` do not go through the broker — they close at a
+    computed price — so there is no `ack.fills` to read a commission from the
+    way `open_position` does. Every exit path must therefore compute it, and
+    before this existed every one of them simply omitted the argument and took
+    `PositionBook`'s 0.0 default: entry fees were charged to cash, exit fees
+    were never charged at all, and `TradeRecord.costs` read 0.0 on every trade
+    the backtester had ever recorded.
+
+    Taker, not maker: a stop, an invalidation and a time stop all cross the
+    spread. Charging the maker rate here would flatter the result.
+    """
+    bps = cfg.taker_fee_bps if cfg is not None else BacktestConfig().taker_fee_bps
+    return abs(quantity) * price * bps / 10_000.0
+
+
 class Backtester:
     """Event-driven backtest over aligned daily bars."""
 
@@ -387,7 +405,10 @@ class Backtester:
         final = timeline[-1]
         for position in list(book.positions):
             price = book.price_of(position.symbol)
-            book.close_position(position.symbol, price, timestamp=final, reason="backtest_end")
+            book.close_position(
+                position.symbol, price, timestamp=final, reason="backtest_end",
+                commission=exit_commission(position.quantity, price, self.config),
+            )
         book.mark_equity(final)
 
         equity_curve = tuple(book.equity_curve)
@@ -581,7 +602,10 @@ class Backtester:
                         if position.side is Side.LONG
                         else max(position.stop_price, bar.open)
                     )
-                    book.close_position(symbol, fill, timestamp=now, reason="stop_loss")
+                    book.close_position(
+                        symbol, fill, timestamp=now, reason="stop_loss",
+                        commission=exit_commission(position.quantity, fill, cfg),
+                    )
                     continue
 
             # 2. Profit targets.
@@ -593,7 +617,11 @@ class Backtester:
                 if hit and position.quantity > 0:
                     quantity = position.quantity * fraction
                     if quantity > 0:
-                        book.reduce_position(symbol, quantity, target_price, timestamp=now, reason="target")
+                        book.reduce_position(
+                            symbol, quantity, target_price, timestamp=now,
+                            reason="target",
+                            commission=exit_commission(quantity, target_price, cfg),
+                        )
                 else:
                     remaining_targets.append((target_price, fraction))
             if symbol in book:
@@ -641,6 +669,7 @@ class Backtester:
                     book.close_position(
                         symbol, price, timestamp=now,
                         reason=f"invalidated:{reasons[0].name}",
+                        commission=exit_commission(position.quantity, price, cfg),
                     )
                     continue
 
@@ -652,4 +681,7 @@ class Backtester:
                 else DEFAULT_MAX_HOLDING_DAYS
             )
             if holding_days > limit:
-                book.close_position(symbol, price, timestamp=now, reason="time_stop")
+                book.close_position(
+                    symbol, price, timestamp=now, reason="time_stop",
+                    commission=exit_commission(position.quantity, price, cfg),
+                )

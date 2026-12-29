@@ -499,6 +499,32 @@ def main() -> int:
         verdict = "INSUFFICIENT EVIDENCE"
     print(f"\n  VERDICT: {verdict}  (horizon={args.horizon}, {label})")
     print(f"  net P&L {net:+,.2f} on 100,000 over {agg.trade_count} trades")
+
+    # Ledger dump, so exposure can be measured from an artifact rather than
+    # re-derived by a second tool that might reimplement the rules.
+    ledger = Path("validation") / f"trades_{args.horizon}.json"
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    ledger.write_text(json.dumps({
+        "commit": commit,
+        "horizon": args.horizon,
+        "periods_per_year": ppy,
+        "folds": [{"index": f.index, "train_start": f.train_start,
+                   "train_bars": f.train_bars, "test_bars": f.test_bars,
+                   "test_end": f.test_end} for f in folds],
+        "system_bar_returns": system_rets,
+        "benchmark_bar_returns": bench_rets,
+        "trades": [
+            {"symbol": t.symbol, "strategy_id": t.strategy_id, "side": t.side.value,
+             "quantity": t.quantity, "entry_price": t.entry_price,
+             "exit_price": t.exit_price,
+             "opened_at": t.opened_at.isoformat() if t.opened_at else None,
+             "closed_at": t.closed_at.isoformat() if t.closed_at else None,
+             "pnl": t.pnl, "r_multiple": t.r_multiple, "costs": t.costs,
+             "exit_reason": t.exit_reason, "regime": t.regime}
+            for t in all_trades
+        ],
+    }, indent=2))
+    print(f"  ledger: {ledger}")
     return 0
 
 
