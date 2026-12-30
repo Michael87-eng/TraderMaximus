@@ -6799,5 +6799,90 @@
     }
   },
   "refreshed_at_utc": "2026-12-30T23:12:40Z",
-  "refresh_note": "Daily and hourly Binance archive CSVs and the Kraken daily CSVs extended to 2026-12-29 by tools/refresh_venue_data.py. Append-only and verified byte-identical over the prior range; every Binance ZIP checksum-verified against its published .CHECKSUM; Kraken's partial current-day bar dropped."
+  "refresh_note": "Daily and hourly Binance archive CSVs and the Kraken daily CSVs extended to 2026-12-29 by tools/refresh_venue_data.py. Append-only and verified byte-identical over the prior range; every Binance ZIP checksum-verified against its published .CHECKSUM; Kraken's partial current-day bar dropped.",
+  "universe_expansion": {
+    "requested": [
+      "XRP",
+      "XLM",
+      "ADA",
+      "HBAR",
+      "QNT",
+      "ALGO",
+      "XDC",
+      "MIOTA",
+      "AVAX",
+      "SUI",
+      "SLX",
+      "CREPE"
+    ],
+    "not_tradeable_on_either_venue": [
+      "XDC",
+      "CREPE",
+      "MIOTA (ticker is IOTA)"
+    ],
+    "fetched": {
+      "binance/ADAUSDT_1d.csv": {
+        "sha256": "eae8116815837a8b593e4ee7d245ad1a4922459410669263762b0da9c665dc7c",
+        "rows": 3179,
+        "first_bar": "2018-04-17T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z",
+        "source": "Binance monthly+daily public archive, every ZIP checksum-verified"
+      },
+      "binance/ALGOUSDT_1d.csv": {
+        "sha256": "20d3cde62e23df6e76721e4c3e493c7153cde8b1bce8f03d56f16b54917bb074",
+        "rows": 2748,
+        "first_bar": "2019-06-22T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z",
+        "source": "Binance monthly+daily public archive, every ZIP checksum-verified"
+      },
+      "binance/AVAXUSDT_1d.csv": {
+        "sha256": "6332ff81f5cf9c39fa5fbdbf8ee083936d63825e01a99dbaeae189fe3a69178b",
+        "rows": 2290,
+        "first_bar": "2020-09-22T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z",
+        "source": "Binance monthly+daily public archive, every ZIP checksum-verified"
+      },
+      "binance/HBARUSDT_1d.csv": {
+        "sha256": "63dc25afe29d78bf2b6fefda26341f0e47d7f020eb05126a2634361029fd5c64",
+        "rows": 2649,
+        "first_bar": "2019-09-29T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z",
+        "source": "Binance monthly+daily public archive, every ZIP checksum-verified"
+      },
+      "binance/QNTUSDT_1d.csv": {
+        "sha256": "101147c378545a39701e3c750a5e4253f1b4e12c1c59572fddb969d1aef5c34d",
+        "rows": 1980,
+        "first_bar": "2021-07-29T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z",
+        "source": "Binance monthly+daily public archive, every ZIP checksum-verified"
+      },
+      "binance/SUIUSDT_1d.csv": {
+        "sha256": "274fdb05d94ecd951bafc74c1b379d2f729f5ea151b9e95dd62dd3148ee76d27",
+        "rows": 1337,
+        "first_bar": "2023-05-03T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z",
+        "source": "Binance monthly+daily public archive, every ZIP checksum-verified"
+      },
+      "binance/XLMUSDT_1d.csv": {
+        "sha256": "8b87820e6f6563415090237d07b7acd0dd5ecc360321483160280ba7470fcab9",
+        "rows": 3135,
+        "first_bar": "2018-05-31T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z",
+        "source": "Binance monthly+daily public archive, every ZIP checksum-verified"
+      },
+      "binance/XRPUSDT_1d.csv": {
+        "sha256": "6bffacd49461fdb6ccfe77d68d10786f04ef0b48d36cafb289bcaee78aa1091f",
+        "rows": 3162,
+        "first_bar": "2018-05-04T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z",
+        "source": "Binance monthly+daily public archive, every ZIP checksum-verified"
+      }
+    },
+    "slx": {
+      "venue": "Kraken SLX/USD",
+      "bars": 220,
+      "note": "20 usable bars after 200-bar MA warmup; not assessable"
+    },
+    "fetched_at_utc": "2026-12-30T23:44:11Z"
+  }
 }

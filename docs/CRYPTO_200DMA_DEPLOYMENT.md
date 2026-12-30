@@ -45,7 +45,14 @@ round-trip costs, holdout excluded:
 | block bootstrap | 88.8% | 97.6% |
 | OOS win rate | 29.0% | 38.9% |
 
-Reserved holdout, 2025-11-09 → 2026-11-08, **evaluated once**:
+Reserved holdout, 2025-11-09 → 2026-11-08. **CORRECTION — this was NOT
+evaluated once.** `validate_200dma.py` parsed a `--holdout` flag and never read
+it, so the holdout ran on *every* invocation: a five-window sensitivity sweep
+and a re-run after the data refresh included. The BTC/ETH holdout was therefore
+seen at least **seven times across two data vintages**, and the label
+"evaluated once" that the tool printed was false. The walk-forward numbers above
+are unaffected. These holdout figures should be read as **contaminated — an
+optimistic in-sample-adjacent estimate, not a clean one-shot test**:
 
 | | BTC | ETH |
 |---|---:|---:|
@@ -202,6 +209,8 @@ Every figure above is reproducible from this repository: `tools/validate_200dma.
 (walk-forward, holdout, `--window` sensitivity) and `tools/validate_crypto.py`
 (the like-for-like per-bar Sharpe comparison). Data is Binance daily archive
 bars, checksum-verified, 2017-08-17 → 2026-11-08, under
-`data/venue/binance/`. The holdout was evaluated **once** for this rule, as
-predeclared in `docs/CRYPTO_DECISION.md`; TraderMaximus's own holdout remains
-unspent.
+`data/venue/binance/`. The holdout was **not** evaluated once for this rule, contrary to what this
+document previously said and what the tool printed: a dead `--holdout` flag
+caused it to run on every invocation, at least seven times. It is now gated
+behind the flag. TraderMaximus's own holdout, via `validate_crypto.py`, remains
+unspent — that tool gates it correctly.

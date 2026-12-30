@@ -106,7 +106,13 @@ def bootstrap(rets: list[float], block: int = 20, sims: int = 5_000, seed: int =
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--window", type=int, default=200)
-    ap.add_argument("--holdout", action="store_true")
+    ap.add_argument("--pairs", nargs="+", default=["BTCUSDT", "ETHUSDT"],
+                    help="which pairs to test; the universe is no longer "
+                         "hardcoded to BTC/ETH")
+    ap.add_argument("--holdout", action="store_true",
+                    help="ALSO evaluate the reserved holdout. Off by default. "
+                         "It was previously parsed and never read, so the "
+                         "holdout ran on every invocation of this tool.")
     args = ap.parse_args()
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
                             text=True).stdout.strip()
@@ -115,7 +121,7 @@ def main() -> int:
     print(f"commit {commit}")
     print(f"costs {FEE_BPS}bps fee + {SPREAD_BPS}bps spread per switch\n")
 
-    for symbol in ("BTCUSDT", "ETHUSDT"):
+    for symbol in args.pairs:
         stamps, px = closes(symbol)
         research_px = px[:-HOLDOUT]
         print("=" * 78)
@@ -164,11 +170,25 @@ def main() -> int:
         print(f"    block bootstrap     : "
               f"{f'{mc:.1%}' if mc == mc else 'not computable'}")
 
-        ho = simulate(px[-(HOLDOUT + args.window):], args.window, warm=args.window)
-        print(f"\n  HOLDOUT (evaluated once, {HOLDOUT} bars):")
-        print(f"    return {ho['return']:>12.1%}  Sharpe {ho['sharpe']:>5.2f}  "
-              f"maxDD {ho['max_dd']:>6.1%}  invested {ho['invested']:>4.0%}  "
-              f"trades {ho['trades']}")
+        # The holdout is evaluated ONLY when explicitly asked for.
+        #
+        # This block used to run unconditionally while `--holdout` was parsed
+        # and never read, and it printed the label "evaluated once". That label
+        # was false: every invocation of this tool spent it, including a
+        # five-window sensitivity sweep and a re-run after a data refresh, so
+        # the BTC/ETH holdout was seen at least seven times across two data
+        # vintages. The walk-forward numbers above are unaffected; the holdout
+        # ones are no longer a one-shot test and are reported as contaminated
+        # in docs/CRYPTO_200DMA_DEPLOYMENT.md.
+        if args.holdout:
+            ho = simulate(px[-(HOLDOUT + args.window):], args.window,
+                          warm=args.window)
+            print(f"\n  HOLDOUT ({HOLDOUT} bars) — SPENT BY THIS RUN:")
+            print(f"    return {ho['return']:>12.1%}  Sharpe {ho['sharpe']:>5.2f}  "
+                  f"maxDD {ho['max_dd']:>6.1%}  invested {ho['invested']:>4.0%}  "
+                  f"trades {ho['trades']}")
+        else:
+            print(f"\n  HOLDOUT: not evaluated (pass --holdout to spend it)")
         print()
     return 0
 
