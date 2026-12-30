@@ -11,12 +11,12 @@
   ],
   "files": {
     "binance/BTCUSDT_1d.csv": {
-      "sha256": "9bb7cc6a075ab3f90bcb9558c1ce8c51cd3683aedd1d4512525222021a8a295d",
+      "sha256": "96919f966769b5b60ae48020972e4fc003701f6050428baed9699c375b35f3c9",
       "bytes": 320939,
-      "rows": 3371,
+      "rows": 3422,
       "header": "timestamp,open,high,low,close,volume",
       "first_bar": "2017-08-17T00:00:00Z",
-      "last_bar": "2026-11-08T00:00:00Z",
+      "last_bar": "2026-12-29T00:00:00Z",
       "duplicate_timestamps": 0,
       "timestamps_strictly_increasing": true,
       "instrument": "BTCUSDT",
@@ -1440,12 +1440,12 @@
       }
     },
     "binance/BTCUSDT_1h.csv": {
-      "sha256": "05164f35495fd91bbfaee81b111e58efdf12a349b7b2f74b2c91b3295ad39ed8",
+      "sha256": "da5193b7e3dbc0ea15c51456bd37bdef9b211cf4479ebe8f069585310fdd73af",
       "bytes": 7576076,
-      "rows": 80773,
+      "rows": 81997,
       "header": "timestamp,open,high,low,close,volume",
       "first_bar": "2017-08-17T04:00:00Z",
-      "last_bar": "2026-11-08T23:00:00Z",
+      "last_bar": "2026-12-29T23:00:00Z",
       "duplicate_timestamps": 0,
       "timestamps_strictly_increasing": true,
       "instrument": "BTCUSDT",
@@ -3093,12 +3093,12 @@
       }
     },
     "binance/ETHUSDT_1d.csv": {
-      "sha256": "ce401e673c3a9547382d191c70cb1d0d12be4d6fa88baa2c303bd5192c33eba5",
+      "sha256": "4c539cc3e873608208428d77e9443a28b4569bb68a564223c4e80112dc55ac85",
       "bytes": 308648,
-      "rows": 3371,
+      "rows": 3422,
       "header": "timestamp,open,high,low,close,volume",
       "first_bar": "2017-08-17T00:00:00Z",
-      "last_bar": "2026-11-08T00:00:00Z",
+      "last_bar": "2026-12-29T00:00:00Z",
       "duplicate_timestamps": 0,
       "timestamps_strictly_increasing": true,
       "instrument": "ETHUSDT",
@@ -4522,12 +4522,12 @@
       }
     },
     "binance/ETHUSDT_1h.csv": {
-      "sha256": "595b6a6d6c3c6f91f5efb84d06fe484a1b3ce887f73ae4f8ca2fb836c5baef41",
+      "sha256": "5e97db0bd8a3b39d58b62811540442189600d1d3802c7d8a78c1d46ecd3b95c2",
       "bytes": 7282198,
-      "rows": 80773,
+      "rows": 81997,
       "header": "timestamp,open,high,low,close,volume",
       "first_bar": "2017-08-17T04:00:00Z",
-      "last_bar": "2026-11-08T23:00:00Z",
+      "last_bar": "2026-12-29T23:00:00Z",
       "duplicate_timestamps": 0,
       "timestamps_strictly_increasing": true,
       "instrument": "ETHUSDT",
@@ -6221,12 +6221,12 @@
       ]
     },
     "kraken/XBTUSD_1d.csv": {
-      "sha256": "5f72f03f968ae9cd9c15eb48879e8f577a49fe5b4b444457d0070313b80add55",
+      "sha256": "55f5990991271c3299914e01d3c18f90aa960a08d76e09ffdb651a83b18f20a3",
       "bytes": 48975,
-      "rows": 720,
+      "rows": 771,
       "header": "timestamp,open,high,low,close,volume",
       "first_bar": "2024-11-19T00:00:00Z",
-      "last_bar": "2026-11-08T00:00:00Z",
+      "last_bar": "2026-12-29T00:00:00Z",
       "duplicate_timestamps": 0,
       "timestamps_strictly_increasing": true,
       "instrument": "XBTUSD",
@@ -6270,12 +6270,12 @@
       }
     },
     "kraken/ETHUSD_1d.csv": {
-      "sha256": "b4f56cc8b89f14b086f50a61ce9d92a64992fe8567142ab69ba88dbde8f6f9e7",
+      "sha256": "cdfd9b5ef1917eed588feb0524df7d4ac0d9d36f691ac480a696394d04df2f37",
       "bytes": 48921,
-      "rows": 720,
+      "rows": 771,
       "header": "timestamp,open,high,low,close,volume",
       "first_bar": "2024-11-19T00:00:00Z",
-      "last_bar": "2026-11-08T00:00:00Z",
+      "last_bar": "2026-12-29T00:00:00Z",
       "duplicate_timestamps": 0,
       "timestamps_strictly_increasing": true,
       "instrument": "ETHUSD",
@@ -6319,12 +6319,12 @@
       }
     },
     "kraken/USDTUSD_1d.csv": {
-      "sha256": "2199d332ca00e50edbb4d5470fdd41d7f006f266bd1a155047ff393a06f79b6d",
+      "sha256": "5304b8d4776e6b07e5a2a6df0f9b8758aa3ae96ba9f9a9ffd616d69705265560",
       "bytes": 51708,
-      "rows": 720,
+      "rows": 771,
       "header": "timestamp,open,high,low,close,volume",
       "first_bar": "2024-11-19T00:00:00Z",
-      "last_bar": "2026-11-08T00:00:00Z",
+      "last_bar": "2026-12-29T00:00:00Z",
       "duplicate_timestamps": 0,
       "timestamps_strictly_increasing": true,
       "instrument": "USDTUSD",
@@ -6797,5 +6797,7 @@
       "http_status": 200,
       "note": "Validates lot/tick rounding. fees arrays are EMPTY, so the fee schedule remains unverified."
     }
-  }
+  },
+  "refreshed_at_utc": "2026-12-30T23:12:40Z",
+  "refresh_note": "Daily and hourly Binance archive CSVs and the Kraken daily CSVs extended to 2026-12-29 by tools/refresh_venue_data.py. Append-only and verified byte-identical over the prior range; every Binance ZIP checksum-verified against its published .CHECKSUM; Kraken's partial current-day bar dropped."
 }
