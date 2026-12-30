@@ -588,3 +588,68 @@ class TestSameFamilyTieBreak(unittest.TestCase):
         from tradermaximus.strategy.engine import StrategyEngine
         source = inspect.getsource(StrategyEngine)
         self.assertIn("best = max(qualifying, key=lambda c: c.total)", source)
+
+
+class TestVenueOrderConstraints(unittest.TestCase):
+    """Real Kraken order constraints, fetched 2026-12-30 (HTTP 200).
+
+    Binance's exchangeInfo is geo-blocked from this container (HTTP 451), so
+    Kraken is the venue whose constraints are knowable. These were placeholders
+    annotated "set fine enough that they do not bind, so they cannot flatter a
+    result"; that claim is now checked rather than asserted.
+    """
+
+    def test_constants_match_the_fetched_artifact(self) -> None:
+        import json
+        from pathlib import Path
+        raw = json.loads(
+            Path("data/venue/kraken/assetpairs_XBTUSD_ETHUSD.json").read_text())
+        result = raw["result"]
+        self.assertEqual(raw["error"], [])
+        by_pair = {p["wsname"]: p for p in result.values()}
+        self.assertEqual(float(by_pair["XBT/USD"]["tick_size"]), 0.1)
+        self.assertEqual(float(by_pair["ETH/USD"]["tick_size"]), 0.01)
+        self.assertEqual(float(by_pair["XBT/USD"]["ordermin"]), 0.00006)
+        self.assertEqual(float(by_pair["ETH/USD"]["ordermin"]), 0.002)
+        for pair in ("XBT/USD", "ETH/USD"):
+            self.assertEqual(int(by_pair[pair]["lot_decimals"]), 8)
+            self.assertEqual(by_pair[pair]["status"], "online")
+
+    def test_the_minimums_do_not_bind_on_any_measured_position(self) -> None:
+        """Why replacing the placeholders changed no result.
+
+        The smallest position in the walk-forward ledger is ~718x Kraken's BTC
+        ordermin and ~732x its ETH ordermin, and the lot step is identical at
+        1e-8. Re-running the medium horizon with the real values reproduced
+        +8,311.61 / PF 2.04 / Sharpe 0.81 to the cent.
+        """
+        import json
+        from pathlib import Path
+        led = json.loads(Path("validation/trades_medium.json").read_text())["trades"]
+        notionals = [t["quantity"] * t["entry_price"] for t in led]
+        self.assertGreater(min(notionals), 0.5,  # Kraken costmin, both pairs
+                           "a position below costmin could not be placed")
+        for trade in led:
+            qty = trade["quantity"]
+            floor = 0.00006 if trade["symbol"] == "BTCUSDT" else 0.002
+            with self.subTest(symbol=trade["symbol"]):
+                self.assertGreater(qty, floor)
+
+    def test_fee_schedule_is_recorded_as_unverified(self) -> None:
+        """Kraken's public endpoint returns EMPTY fee arrays for these pairs.
+
+        So the "Kraken tier-0 taker = 10 bps" figure the cost model uses is not
+        confirmed by any artifact here. The test pins the modelled value so a
+        silent change cannot pass unnoticed; it does not claim the value is
+        correct.
+        """
+        import json
+        from pathlib import Path
+        from tradermaximus.research.backtest import BacktestConfig
+        self.assertEqual(BacktestConfig().taker_fee_bps, 10.0)
+        raw = json.loads(
+            Path("data/venue/kraken/assetpairs_XBTUSD_ETHUSD.json").read_text())
+        for p in raw["result"].values():
+            self.assertEqual(p["fees"], [],
+                             "if the venue now returns fees, verify the model "
+                             "against them instead of relying on this note")

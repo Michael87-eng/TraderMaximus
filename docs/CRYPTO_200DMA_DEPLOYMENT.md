@@ -128,11 +128,41 @@ part most likely to make someone abandon the rule at the worst moment:
 
 ## 6. What is still blocking execution — including paper
 
-1. **Lot and tick rounding is unvalidated.** Binance `exchangeInfo` is
-   geo-blocked (HTTP 451) and Kraken's `AssetPairs` was never fetched. Order
-   sizes cannot be correctly rounded, so **no paper trade is authorised**, by
-   the project's own predeclaration. This is the first blocker and it is small
-   work: one authenticated metadata fetch.
+1. ~~**Lot and tick rounding is unvalidated.**~~ **CLEARED 2026-12-30.**
+   Kraken's public `AssetPairs` endpoint returned HTTP 200; the artifact and its
+   sha256 are in `data/venue/kraken/`. Real constraints:
+
+   | pair | tick | lot step | ordermin | costmin | status |
+   |---|---:|---:|---:|---:|---|
+   | XBT/USD | 0.1 | 1e-8 | 0.00006 | $0.50 | online |
+   | ETH/USD | 0.01 | 1e-8 | 0.002 | $0.50 | online |
+
+   They were wired in and the medium horizon re-run: **+8,311.61 / PF 2.04 /
+   Sharpe 0.81 / 95 trades, identical to the cent.** The placeholders'
+   annotation — "set fine enough that they do not bind, so they cannot flatter
+   a result" — is now checked rather than asserted. The lot step was already
+   exact at 1e-8, and the smallest position in the ledger is ~718× BTC's
+   ordermin and ~732× ETH's.
+
+   **This was the blocker that barred paper execution. It is cleared.**
+
+1a. **NEW — the fee schedule is unverified.** The same endpoint returns **empty
+   `fees` arrays** for both pairs, so the cost model's "Kraken tier-0 taker =
+   10 bps" is not confirmed by any artifact here. It matters asymmetrically:
+
+   | taker bps/side | extra per round trip | cost to the system | % of its P&L |
+   |---:|---:|---:|---:|
+   | 10 (modelled) | — | $0 | 0.0% |
+   | 20 | 20 bps | $716 | 8.6% |
+   | 26 | 32 bps | $1,145 | **13.8%** |
+   | 40 | 60 bps | $2,147 | **25.8%** |
+
+   The same uncertainty costs the 200DMA rule roughly **2–4% of one year's
+   profit**, because it trades about 4.4 times a year rather than 19.
+
+   **Low turnover is a robustness property**, and it favours the rule
+   independently of anything else measured in this project. Verifying the real
+   fee tier is worth doing before either is funded.
 2. **The venue data is ~50 days stale** (last bar 2026-11-08). Fine for
    research, not for execution.
 3. **Venue eligibility for Ghana is unverified.** `api.binance.com` returned

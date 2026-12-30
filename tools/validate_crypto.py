@@ -61,12 +61,35 @@ VENUE = Path("data/venue/binance")
 SYMBOLS = {"BTCUSDT": "BTC", "ETHUSDT": "ETH"}
 
 
+#: Real order constraints, fetched 2026-12-30 from Kraken's public AssetPairs
+#: endpoint (HTTP 200, sha256 in data/venue/kraken/ASSETPAIRS_PROVENANCE.json).
+#: Binance's exchangeInfo is geo-blocked from this container (HTTP 451), so
+#: Kraken is the venue whose constraints are actually knowable here.
+#:
+#:   tick_size       price increment
+#:   lot_size        quantity increment = 10^-lot_decimals, 8 dp on both pairs
+#:   min_order_size  ordermin, the venue's minimum quantity
+VENUE_CONSTRAINTS = {
+    "BTCUSDT": {"tick_size": 0.1,  "lot_size": 1e-8, "min_order_size": 0.00006},
+    "ETHUSDT": {"tick_size": 0.01, "lot_size": 1e-8, "min_order_size": 0.002},
+}
+
+
 def _instrument(symbol: str) -> Instrument:
-    # tick_size / lot_size are NOT from exchangeInfo: that endpoint is
-    # geo-blocked (HTTP 451). These are placeholders and the predeclaration
-    # records lot/tick rounding as unvalidated. They are set fine enough that
-    # they do not bind, so they cannot flatter a result.
-    return Instrument(symbol, AssetClass.CRYPTO, "BINANCE", "crypto", 0.01, 1e-8, 1e-8)
+    """Build the instrument from the venue's REAL order constraints.
+
+    These were placeholders (0.01 / 1e-8 / 1e-8) while exchangeInfo was
+    unreachable, annotated as "set fine enough that they do not bind, so they
+    cannot flatter a result". With the real values in hand that claim is now
+    checked rather than asserted: the lot step is identical at 1e-8, and the
+    smallest position in the walk-forward ledger is ~718x Kraken's BTC ordermin
+    and ~732x its ETH ordermin. Replacing the placeholders leaves every measured
+    figure unchanged, which is the proof the annotation promised.
+    """
+    c = VENUE_CONSTRAINTS.get(
+        symbol, {"tick_size": 0.01, "lot_size": 1e-8, "min_order_size": 1e-8})
+    return Instrument(symbol, AssetClass.CRYPTO, "KRAKEN", "crypto",
+                      c["tick_size"], c["lot_size"], c["min_order_size"])
 
 
 def load(symbol: str, timeframe: Timeframe) -> list[Candle]:

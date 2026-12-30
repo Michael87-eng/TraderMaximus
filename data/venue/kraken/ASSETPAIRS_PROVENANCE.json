@@ -1,0 +1,8 @@
+{
+  "endpoint": "https://api.kraken.com/0/public/AssetPairs?pair=XXBTZUSD,XETHZUSD",
+  "fetched_utc": "2026-12-30T07:02:35Z",
+  "http_status": 200,
+  "sha256": "d8cda3a2d1c00acc8647e07501df7fd5a946870c0b792ae3666e53541421cdec",
+  "authentication": "none (public read-only endpoint)",
+  "note": "Fetched to validate lot and tick rounding, the first blocker to paper execution. Binance exchangeInfo is geo-blocked (HTTP 451) from this container, so Kraken is the venue whose order constraints are actually knowable here."
+}
