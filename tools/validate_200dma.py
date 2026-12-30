@@ -51,6 +51,7 @@ def simulate(px: list[float], window: int, *, warm: int) -> dict:
     curve, trades, entry = [1.0], [], 0.0
     for i in range(max(warm, window), len(px)):
         above = px[i] > statistics.fmean(px[i - window:i])
+        was_held = held
         if above != held:
             equity *= (1.0 - cost)
             switches += 1
@@ -59,8 +60,23 @@ def simulate(px: list[float], window: int, *, warm: int) -> dict:
             elif entry > 0:
                 trades.append(px[i] / entry - 1.0 - 2 * cost)
             held = above
-        if held:
+        # Only compound a bar the position was ALREADY holding at its start.
+        #
+        # This previously read `if held: equity *= close[i]/close[i-1]`, which
+        # compounds the return of the very bar whose close produced the signal.
+        # That move had already happened when the decision was made, and for a
+        # trend rule the crossing bar is typically strongly positive, so the
+        # bias is systematic rather than noise. On a synthetic series that is
+        # flat, jumps +100% in one bar, then flat, the old form returned +99.5%
+        # where the correct answer is -0.2%: a rule deciding on that close can
+        # only buy AT the higher price.
+        #
+        # It was caught from an internal contradiction, not from the number
+        # looking wrong: LTC fold wf_4 reported a 0% win rate with a +79.4%
+        # return. The trade list was honest; the equity curve was not.
+        if was_held and held:
             equity *= px[i] / px[i - 1]
+        if held:
             invested += 1
         curve.append(equity)
     if held and entry > 0:

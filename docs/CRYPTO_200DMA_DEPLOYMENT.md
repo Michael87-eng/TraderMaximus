@@ -1,5 +1,15 @@
 # The 200-day MA trend-to-cash rule: deployment write-up
 
+> **CORRECTED 2026-12-30 — read `docs/CRYPTO_LOOKAHEAD_CORRECTION.md` first.**
+> Both trend simulators booked the return of the very bar whose close produced
+> the signal. The in-sample headline figures below were inflated ~6×: BTC's
+> return is **2,834.2%, not 16,583.8%**, and its Sharpe **1.22, not 1.69**.
+> The walk-forward profit factors, win rates and bootstraps came from the trade
+> list and were never affected, so the out-of-sample case stands; the headline
+> return did not. The parameter-robustness finding also stands, having been
+> built on those same clean figures.
+
+
 Written because five authorised changes to TraderMaximus each failed to close
 the gap to this rule, and the gap's cause is now understood mechanically
 (`docs/CRYPTO_SLEEVE_RESULT.md`). This is the honest case for the rule,
@@ -63,8 +73,9 @@ optimistic in-sample-adjacent estimate, not a clean one-shot test**:
 | trades | 1 | 2 |
 
 On the five walk-forward test windows measured like-for-like against the
-system, BTC's rule returns **per-bar Sharpe 1.88** and ETH's **1.52**, against
-the system's best of 0.83.
+system, BTC's rule returns **per-bar Sharpe 1.12** and ETH's **1.24** (corrected
+from 1.88 and 1.52), against the system's 0.58. The rule still wins by roughly
+2×, but by a smaller margin than this document first reported.
 
 ## 3. The parameter is not cherry-picked
 
@@ -180,10 +191,16 @@ part most likely to make someone abandon the rule at the worst moment:
 
 ## 7. What I would actually suggest
 
-**Run the rule, not the system.** On the measured evidence the 200-day MA on BTC
-and ETH is the better use of capital, and it has survived the three tests that
-matter: out-of-sample walk-forward, a one-shot holdout, and parameter
-robustness.
+**Run the rule, not the system** — with the margin corrected and the scope
+narrowed. On the measured evidence the 200-day MA on BTC and ETH is still the
+better use of capital, and its out-of-sample walk-forward and parameter
+robustness both survived the look-ahead correction. The holdout did not: a dead
+`--holdout` flag spent it on every run, so it is contaminated.
+
+**And the scope is narrow.** The same rule was tested on ADA, XLM, XRP, LINK and
+LTC. All five fail, LINK and LTC with pooled profit factors *below 1.0*. Six
+assets tested, two pass. "A 200-day moving average works on crypto" is not
+supported; "it worked on BTC and ETH in this sample" is.
 
 **Keep the risk engine around it, not inside it.** TraderMaximus's data-quality
 checks, reconciliation, journal and kill-switches are genuinely useful and none

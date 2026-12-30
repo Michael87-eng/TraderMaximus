@@ -653,3 +653,69 @@ class TestVenueOrderConstraints(unittest.TestCase):
             self.assertEqual(p["fees"], [],
                              "if the venue now returns fees, verify the model "
                              "against them instead of relying on this note")
+
+
+class TestNoLookAheadInTrendBenchmark(unittest.TestCase):
+    """The crossing bar must not be booked by the rule that it triggered.
+
+    Both `validate_crypto.ma_trend_to_cash` and `validate_200dma.simulate`
+    compounded `close[i]/close[i-1]` on the very bar whose close produced the
+    signal. That move had already happened when the decision was made, and for
+    a trend rule the crossing bar is typically strongly positive, so the bias
+    was systematic. It inflated every benchmark figure this project measured
+    the system against, P7 included.
+
+    Caught from an internal contradiction rather than from a number looking
+    wrong: LTC fold wf_4 reported a 0% win rate alongside a +79.4% return.
+    """
+
+    @staticmethod
+    def _series() -> list[float]:
+        """Flat at 100, one +100% bar, then flat at 200.
+
+        A rule deciding on that bar's close can only buy AT 200, so its return
+        must be approximately zero — slightly negative after costs.
+        """
+        return [100.0] * 25 + [200.0] + [200.0] * 10
+
+    def test_benchmark_cannot_book_the_bar_that_triggered_it(self) -> None:
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path("tools").resolve()))
+        from validate_crypto import ma_trend_to_cash
+        from tradermaximus.core.types import Candle
+        from datetime import datetime, timedelta, timezone
+        base = datetime(2020, 1, 1, tzinfo=timezone.utc)
+        candles = [
+            Candle(timestamp=base + timedelta(days=i), open=p, high=p, low=p,
+                   close=p, volume=1000.0)
+            for i, p in enumerate(self._series())
+        ]
+        result = ma_trend_to_cash(candles, window=5)
+        self.assertLess(result["return"], 0.05,
+                        "the benchmark booked the crossing bar it decided on")
+
+    def test_rule_simulator_cannot_book_the_bar_either(self) -> None:
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path("tools").resolve()))
+        from validate_200dma import simulate
+        result = simulate(self._series(), 5, warm=5)
+        self.assertLess(result["return"], 0.05,
+                        "simulate() booked the crossing bar it decided on")
+
+    def test_equity_curve_and_trade_list_now_agree_in_sign(self) -> None:
+        """The contradiction that exposed it must not be able to recur.
+
+        A fold cannot show a 0% win rate and a large positive return: with no
+        winning round trip there is no source of gain.
+        """
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path("tools").resolve()))
+        from validate_200dma import simulate
+        result = simulate(self._series(), 5, warm=5)
+        if result["trades"] and result["win_rate"] == 0.0:
+            self.assertLessEqual(
+                result["return"], 0.05,
+                "zero winning trades cannot accompany a large positive return")
