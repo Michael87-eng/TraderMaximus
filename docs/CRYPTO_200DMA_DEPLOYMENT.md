@@ -1,6 +1,15 @@
 # The 200-day MA trend-to-cash rule: deployment write-up
 
-> **CORRECTED 2026-12-30 — read `docs/CRYPTO_LOOKAHEAD_CORRECTION.md` first.**
+> **CORRECTED TWICE — read `docs/CRYPTO_BREADTH_RESULT.md` and
+> `docs/CRYPTO_LOOKAHEAD_CORRECTION.md` before this document.**
+>
+> **BTC fails its own gate.** A 21-asset breadth test puts BTC's block
+> bootstrap at **83.5%**, below the 90% this project requires of everything
+> else. Only ETH passes, 1 of 21. The recommendation below to run the rule on
+> BTC **and** ETH is not supported by BTC's own numbers; treat the rule as
+> evidenced on ETH alone, in one history, and read §4 of the breadth result on
+> why even that is weak.
+>
 > Both trend simulators booked the return of the very bar whose close produced
 > the signal. The in-sample headline figures below were inflated ~6×: BTC's
 > return is **2,834.2%, not 16,583.8%**, and its Sharpe **1.22, not 1.69**.

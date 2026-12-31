@@ -6884,5 +6884,219 @@
       "note": "20 usable bars after 200-bar MA warmup; not assessable"
     },
     "fetched_at_utc": "2026-12-30T23:44:11Z"
+  },
+  "breadth_test": {
+    "predeclared_at": "547e69d",
+    "assets_fetched": 33,
+    "testable": 21,
+    "passed": 1,
+    "pass_rate": "5%",
+    "criterion": "pooled OOS PF > 1.25 AND block bootstrap >= 90%",
+    "delisted_included": [
+      "EOSUSDT",
+      "WAVESUSDT",
+      "ICXUSDT"
+    ],
+    "files": {
+      "binance/ADAUSDT_1d.csv": {
+        "sha256": "eae8116815837a8b593e4ee7d245ad1a4922459410669263762b0da9c665dc7c",
+        "rows": 3179,
+        "first_bar": "2018-04-17T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/ALGOUSDT_1d.csv": {
+        "sha256": "20d3cde62e23df6e76721e4c3e493c7153cde8b1bce8f03d56f16b54917bb074",
+        "rows": 2748,
+        "first_bar": "2019-06-22T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/ATOMUSDT_1d.csv": {
+        "sha256": "2801c298a5a4cd4ffe7c20deab75c7428eb46c5fe02add53792103b56ed97599",
+        "rows": 2802,
+        "first_bar": "2019-04-29T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/AVAXUSDT_1d.csv": {
+        "sha256": "6332ff81f5cf9c39fa5fbdbf8ee083936d63825e01a99dbaeae189fe3a69178b",
+        "rows": 2290,
+        "first_bar": "2020-09-22T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/BATUSDT_1d.csv": {
+        "sha256": "4d419503f230bc8650dd1f5213ca6287747a94c4ec0f70ae9bed2d837cca2ba3",
+        "rows": 2858,
+        "first_bar": "2019-03-04T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/BCHUSDT_1d.csv": {
+        "sha256": "5220e29ae9102d6d0d7601b0286f0581b8188562400927e6cc08627166a0b015",
+        "rows": 2589,
+        "first_bar": "2019-11-28T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/BTCUSDT_1d.csv": {
+        "sha256": "96919f966769b5b60ae48020972e4fc003701f6050428baed9699c375b35f3c9",
+        "rows": 3422,
+        "first_bar": "2017-08-17T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/DASHUSDT_1d.csv": {
+        "sha256": "c88db1e259327845d1f277199cd110449760f25a36ec294eb19acd4431743dbd",
+        "rows": 2834,
+        "first_bar": "2019-03-28T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/DOGEUSDT_1d.csv": {
+        "sha256": "256a1d67d2828c169f8ed2bfd107910ad50078e861efacce80fbb2933afd4a19",
+        "rows": 2735,
+        "first_bar": "2019-07-05T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/DOTUSDT_1d.csv": {
+        "sha256": "f94a0e5ba9af7c76e962100ca733d81b08a2b3f85418ca63aaa4e93585a3867d",
+        "rows": 2325,
+        "first_bar": "2020-08-18T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/EOSUSDT_1d.csv": {
+        "sha256": "81fc2345ff98ebedc30df445062f6ee06267385e0b2556693b64010fdc777f59",
+        "rows": 2556,
+        "first_bar": "2018-05-28T00:00:00Z",
+        "last_bar": "2025-05-26T00:00:00Z"
+      },
+      "binance/ETCUSDT_1d.csv": {
+        "sha256": "ac315d5f9c3a70429ef64a662c151307d5e68cb22ae6d49de3ff1d1cd4f89bf1",
+        "rows": 3123,
+        "first_bar": "2018-06-12T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/ETHUSDT_1d.csv": {
+        "sha256": "4c539cc3e873608208428d77e9443a28b4569bb68a564223c4e80112dc55ac85",
+        "rows": 3422,
+        "first_bar": "2017-08-17T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/HBARUSDT_1d.csv": {
+        "sha256": "63dc25afe29d78bf2b6fefda26341f0e47d7f020eb05126a2634361029fd5c64",
+        "rows": 2649,
+        "first_bar": "2019-09-29T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/ICXUSDT_1d.csv": {
+        "sha256": "0f9b397692fa3ef819e78a3dda018c33f7c7ed5ce28ab14a44090d093d1c87df",
+        "rows": 3005,
+        "first_bar": "2018-06-13T00:00:00Z",
+        "last_bar": "2026-09-03T00:00:00Z"
+      },
+      "binance/IOTAUSDT_1d.csv": {
+        "sha256": "6d366d159fdb0f16209da3a5f68b36dc87787fb80478654e99cde60469807128",
+        "rows": 3135,
+        "first_bar": "2018-05-31T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/LINKUSDT_1d.csv": {
+        "sha256": "2288fcefeac6ed53ca7b849ee14024c3a5211bece3533a0ce54c9ccce650be26",
+        "rows": 2905,
+        "first_bar": "2019-01-16T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/LTCUSDT_1d.csv": {
+        "sha256": "3b64d7198bafb0aef34d8c0e47d963c56d47f7f10270072dd482c0d4b2ef8155",
+        "rows": 3304,
+        "first_bar": "2017-12-13T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/NEOUSDT_1d.csv": {
+        "sha256": "6789624542204b5a5919bc5c3cc4f37bc2d740bc8cb6d05dc5e48fe35aa12efc",
+        "rows": 3327,
+        "first_bar": "2017-11-20T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/ONTUSDT_1d.csv": {
+        "sha256": "addbef405e1abe9a74b39b556f828bcb01e9f0a8ff8daf8d5c5aec6f06dbbf6a",
+        "rows": 3127,
+        "first_bar": "2018-06-08T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/QNTUSDT_1d.csv": {
+        "sha256": "101147c378545a39701e3c750a5e4253f1b4e12c1c59572fddb969d1aef5c34d",
+        "rows": 1980,
+        "first_bar": "2021-07-29T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/QTUMUSDT_1d.csv": {
+        "sha256": "45dfcccb7b2856bc314c3936931b2784ccecee17a5063a5e2500758ac8e4c1ae",
+        "rows": 3208,
+        "first_bar": "2018-03-19T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/SOLUSDT_1d.csv": {
+        "sha256": "ad62931c2aedce62f31cbdab28a11f5e6427cbfc815e85b89915a0fbf82c0f62",
+        "rows": 2332,
+        "first_bar": "2020-08-11T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/SUIUSDT_1d.csv": {
+        "sha256": "274fdb05d94ecd951bafc74c1b379d2f729f5ea151b9e95dd62dd3148ee76d27",
+        "rows": 1337,
+        "first_bar": "2023-05-03T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/TRXUSDT_1d.csv": {
+        "sha256": "aa0f9447fda59d214d66048a91fdd43abf3ff6ac1d6bcc338a98734863b50521",
+        "rows": 3124,
+        "first_bar": "2018-06-11T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/VETUSDT_1d.csv": {
+        "sha256": "c240e127b73b5d01f5b25a27dc648f26a50e909265ced1d1d4b9a62b476edb95",
+        "rows": 3080,
+        "first_bar": "2018-07-25T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/WAVESUSDT_1d.csv": {
+        "sha256": "a593f4d19875ce0c77a2b2e8d63ddc362349896af90a90c610b47f565dc21395",
+        "rows": 1978,
+        "first_bar": "2019-01-18T00:00:00Z",
+        "last_bar": "2024-06-17T00:00:00Z"
+      },
+      "binance/XLMUSDT_1d.csv": {
+        "sha256": "8b87820e6f6563415090237d07b7acd0dd5ecc360321483160280ba7470fcab9",
+        "rows": 3135,
+        "first_bar": "2018-05-31T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/XRPUSDT_1d.csv": {
+        "sha256": "6bffacd49461fdb6ccfe77d68d10786f04ef0b48d36cafb289bcaee78aa1091f",
+        "rows": 3162,
+        "first_bar": "2018-05-04T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/XTZUSDT_1d.csv": {
+        "sha256": "4881e586f76c49e18ce00394c3bbe1e6ccda9ff46e12486fcf49184d6aa45aab",
+        "rows": 2654,
+        "first_bar": "2019-09-24T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/ZECUSDT_1d.csv": {
+        "sha256": "4208016a59e7bfea8b3bf3d6d41410c03fec7ce1783337315faac7307fc6d08f",
+        "rows": 2841,
+        "first_bar": "2019-03-21T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/ZILUSDT_1d.csv": {
+        "sha256": "8dbb123d910d4a9861ed64b699fe15883515e216f9018725c9a5abaf4a903fb5",
+        "rows": 2871,
+        "first_bar": "2019-02-19T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      },
+      "binance/ZRXUSDT_1d.csv": {
+        "sha256": "a08e35178dc29050101b83ec6ad4ff3ce2eefdd25ec72869dfab362b0aef4b4a",
+        "rows": 2862,
+        "first_bar": "2019-02-28T00:00:00Z",
+        "last_bar": "2026-12-29T00:00:00Z"
+      }
+    },
+    "generated_at_utc": "2026-12-31T00:30:08Z"
   }
 }
